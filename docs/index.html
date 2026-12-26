@@ -135,7 +135,7 @@ button,select,input{font:inherit;color:inherit}
 <div class="pair">
   <section class="card">
     <h2>Horizon view from outside</h2>
-    <div class="bar"><label>Tilt <input id="hznTilt" type="range" min="0" max="90" step="1"></label></div>
+    <div class="bar"><button class="btn" id="playHzn" type="button">Play</button><b id="hznClock" style="font-size:13px;font-variant-numeric:tabular-nums"></b><label>Tilt <input id="hznTilt" type="range" min="0" max="90" step="1"></label></div>
     <canvas id="hznC" aria-label="Your horizon seen from outside, with your lines of sight to the Sun and Moon and the direction of sunlight at the Moon"></canvas>
     <p>The disc is your own horizon with its compass points, and you stand at the centre. The two long lines are your lines of sight. Each runs on far past this picture, to the Moon and to the Sun at the distances shown. Because the Sun is so far away, sunlight reaches the Moon along almost exactly the same direction as your own line to the Sun: the short arrow at the Moon is parallel to the Sun line to within about 0.15°. The lit half of the Moon faces back along that arrow. Drag to turn the view. From out here the Moon shows a different phase than it does from the centre, because you are looking at it from the side.</p>
   </section>
@@ -449,7 +449,8 @@ function syncInputs(){
   $('hznTilt').value = S.hznPitch; $('spTilt').value = S.spPitch;
   const seg = (id,val) => document.querySelectorAll('#'+id+' button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.v===val)));
   seg('scaleSeg', S.big?'big':'true'); seg('projSeg', S.proj); seg('centreSeg', S.centre);
-  $('play').textContent = S.playing ? 'Pause' : 'Play';
+  $('play').textContent = $('playHzn').textContent = S.playing ? 'Pause' : 'Play';
+  $('hznClock').textContent = p.year+'-'+pad(p.month)+'-'+pad(p.day)+' '+pad(p.hour)+':'+pad(p.minute)+(S.tz==='UTC'?' UT':'');
 }
 function render(){
   queued = false;
@@ -491,7 +492,7 @@ $('now').addEventListener('click', () => { S.t = Date.now(); update(); });
 $('find').addEventListener('click', () => { if(!findExample()) $('verdict').textContent = 'No clear example in the next 30 days from this place. Try a different place.'; else update(); });
 let last = 0;
 function tick(ts){ if(!S.playing) return; if(ts-last>40){ S.t += 4*6e4; last = ts; render(); } requestAnimationFrame(tick); }
-$('play').addEventListener('click', () => { S.playing = !S.playing; if(S.playing) requestAnimationFrame(tick); update(); });
+for(const id of ['play','playHzn']) $(id).addEventListener('click', () => { S.playing = !S.playing; if(S.playing) requestAnimationFrame(tick); update(); });
 function segClick(id, fn){ $(id).addEventListener('click', e => { const b = e.target.closest('button'); if(b){ fn(b.dataset.v); update(); } }); }
 segClick('scaleSeg', v => S.big = v==='big');
 segClick('projSeg', v => S.proj = v);
