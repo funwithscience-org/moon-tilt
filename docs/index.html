@@ -85,7 +85,9 @@ button,select,input{font:inherit;color:inherit}
     <div class="tile"><span>Moon height / compass</span><b id="rMoon"></b></div>
     <div class="tile"><span>Moon to Sun across the sky</span><b id="rSep"></b></div>
     <div class="tile"><span>Moon lit</span><b id="rLit"></b></div>
-    <div class="tile"><span>Lit side points</span><b id="rTilt"></b></div>
+    <div class="tile"><span>Lit side points</span><b id="rAlpha"></b></div>
+    <div class="tile"><span>Straight-line guess</span><b id="rBeta"></b></div>
+    <div class="tile"><span>Gap between them</span><b id="rDelta"></b></div>
     <div class="tile"><span>Universal time</span><b id="rUtc"></b></div>
   </div>
 </section>
@@ -113,17 +115,17 @@ button,select,input{font:inherit;color:inherit}
     <label>Field of view <input id="fov" type="range" min="40" max="300" step="1"><b id="fovLabel"></b></label>
   </div>
   <canvas id="skyC" aria-label="Sky view with Sun, Moon and the arc between them"></canvas>
-  <div class="key"><span><i style="border-color:#f0b040"></i>true path of sunlight direction (great circle)</span><span><i style="border-color:#ff7aa2;border-top-style:dashed"></i>straight line you might expect</span><span><i style="border-color:#8fa0d8"></i>horizon and height rings</span></div>
+  <div class="key"><span><i style="border-color:#f0b040"></i>the direction from Moon to Sun across the sky (what a taut string follows)</span><span><i style="border-color:#ff7aa2;border-top-style:dashed"></i>straight line across the picture</span><span><i style="border-color:#8fa0d8"></i>horizon and height rings</span></div>
   <p id="skyNote"></p>
-  <p>The panorama lays the sky out like a flat map, compass direction across and height up, which is how most of us picture it. On that map the amber arc has to bend, so the Moon seems to aim away from the Sun. Taut-string draws the sky the way a stretched string or a straight-lens camera would: the same arc becomes a straight line and the lit side aims right along it. Drag to look around.</p>
+  <p>The panorama lays the sky out like a flat map, compass direction across and height up, the way a phone panorama does. A map like that cannot keep every straight direction straight, so the amber path bends. Taut-string draws the sky the way a stretched string or a straight-lens camera shows it: the same path is a straight line and the lit side aims right along it. The small box shows the Moon as it looks when you face it, with the amber arrow where its light comes from and the pink dashes where the straight-line guess says it should. Drag to look around.</p>
 </section>
 
 <div class="pair">
   <section class="card">
     <h2>Horizon view from outside</h2>
     <div class="bar"><label>Tilt <input id="hznTilt" type="range" min="0" max="90" step="1"></label></div>
-    <canvas id="hznC" aria-label="The observer's horizon seen from outside, with the directions to the Sun and Moon"></canvas>
-    <p>You stand at the centre of your horizon. The wire frame is only a scale for reading directions: compass bearing around, height above the horizon. Nothing sits on it. The Moon is about 384,000 km away along its line and the Sun about 390 times farther along its own, so each is drawn where its direction crosses the frame. Because the Sun is so far, sunlight reaches the Moon along the same direction as your own line to the Sun (short arrow). The amber arc sweeps through the directions between the two. Drag to turn the view. The Moon's phase looks different from out here because you are no longer looking from the centre.</p>
+    <canvas id="hznC" aria-label="Your horizon seen from outside, with your lines of sight to the Sun and Moon and the direction of sunlight at the Moon"></canvas>
+    <p>The disc is your own horizon with its compass points, and you stand at the centre. The two long lines are your lines of sight. Each runs on far past this picture, to the Moon and to the Sun at the distances shown. Because the Sun is so far away, sunlight reaches the Moon along almost exactly the same direction as your own line to the Sun: the short arrow at the Moon is parallel to the Sun line to within about 0.15°. The lit half of the Moon faces back along that arrow. Drag to turn the view. From out here the Moon shows a different phase than it does from the centre, because you are looking at it from the side.</p>
   </section>
   <section class="card">
     <h2>Earth and Moon from space</h2>
@@ -138,7 +140,9 @@ button,select,input{font:inherit;color:inherit}
 .foot a{color:var(--accent)}
 </style>
 <footer class="foot">
-  Positions come from <a href="https://github.com/cosinekitty/astronomy">Astronomy Engine</a> by Don Cross (MIT licence), calculated in your browser for the place and moment you set, as seen from that spot on Earth's surface. Air bending light near the horizon (up to about half a degree) is left out so the geometry stays exact. Times use the chosen city's clock; a custom latitude and longitude uses Universal Time.
+  Positions come from <a href="https://github.com/cosinekitty/astronomy">Astronomy Engine</a> by Don Cross (MIT licence), calculated in your browser for the place and moment you set, as seen from that spot on Earth's surface. Heights are pure geometry: air bending the light is left out. Real air lifts a body on the horizon by about half a degree and one 10° up by about a tenth, which moves the tilt figures here by a few tenths of a degree at most. Times use the chosen city's clock; a custom latitude and longitude uses Universal Time.
+  <br><br>The straight-line guess and the gap follow the published formulas in Myers-Beaghton and Myers, <a href="https://hrcak.srce.hr/133847">The Moon Tilt Illusion</a> (KoG 18, 2014): the guess joins the Moon and Sun with a ruler-straight line, as if both sat at the same distance, and looks at it facing the Moon. It is the largest error a flat picture can make. People's own expectation is usually less extreme: the one experiment on observers (Schölkopf, 1998) found an average gap of about 12°.
+  <br><br>To check any number here yourself, open the browser console and call <code>moonTilt.geometry(Date.UTC(2016,4,16,20,0), 56.40, -3.43)</code>.
   <br><br>New to Moon phases? The <a href="https://scisim.org/sims/earth-space/moon_phases">Moon phases simulation at scisim.org</a> is a good introduction to why the Moon has phases at all, and was the starting point for this page.
 </footer>
 </main>
@@ -163,11 +167,12 @@ const PLACES = [
   ['sydney','Sydney',-33.869,151.209,'Australia/Sydney'],
   ['capetown','Cape Town',-33.925,18.424,'Africa/Johannesburg'],
   ['tromso','Tromsø',69.649,18.956,'Europe/Oslo'],
+  ['scotland','Perth, Scotland',56.40,-3.43,'Europe/London'],
   ['custom','Custom (Universal Time)',0,0,'UTC']
 ];
 const S = {t:Date.now(), loc:'london', lat:51.507, lon:-0.128, tz:'Europe/London',
   proj:'wide', centre:'mid', fov:190, az0:180, alt0:30, big:true,
-  hznYaw:-25, hznPitch:28, spYaw:0, spPitch:55, playing:false};
+  hznYaw:-25, hznPitch:28, hznAuto:true, spYaw:0, spPitch:55, playing:false};
 
 /* ---------- time zones ---------- */
 function parts(ms, tz){
@@ -188,20 +193,28 @@ const mix = (a,b,ca,cb) => [a[0]*ca+b[0]*cb, a[1]*ca+b[1]*cb, a[2]*ca+b[2]*cb];
 const toAzAlt = v => ({az:(Math.atan2(v[0],v[1])*DEG+360)%360, alt:Math.asin(Math.max(-1,Math.min(1,v[2])))*DEG});
 
 /* ---------- astronomy ---------- */
+const KM_PER_AU = 149597870.7;
 function altaz(body, date, obs){
-  const e = A.Equator(body, date, obs, true, true);
-  const h = A.Horizon(date, obs, e.ra, e.dec);
-  return {az:h.azimuth, alt:h.altitude, v:dir(h.azimuth,h.altitude)};
+  const e = A.Equator(body, date, obs, true, true);            // as seen from this spot on the surface
+  const h = A.Horizon(date, obs, e.ra, e.dec);                 // pure geometry: no allowance for air bending the light
+  return {az:h.azimuth, alt:h.altitude, v:dir(h.azimuth,h.altitude), km:e.dist*KM_PER_AU};
 }
 function geometry(ms, lat, lon){
   const date = new Date(ms), obs = new A.Observer(lat, lon, 0);
   const sun = altaz(A.Body.Sun, date, obs), moon = altaz(A.Body.Moon, date, obs);
   const elong = Math.acos(Math.max(-1,Math.min(1,dot(moon.v,sun.v))));
-  const n = norm(cross(moon.v,sun.v)), tng = cross(n,moon.v);
+  const n = norm(cross(moon.v,sun.v)), tng = cross(n,moon.v);   // tng: along the great circle, leaving the Moon toward the Sun
   const up = [-Math.sin(moon.az*RAD)*Math.sin(moon.alt*RAD), -Math.cos(moon.az*RAD)*Math.sin(moon.alt*RAD), Math.cos(moon.alt*RAD)];
   const right = [Math.cos(moon.az*RAD), -Math.sin(moon.az*RAD), 0];
   const bearing = Math.atan2(dot(tng,right), dot(tng,up))*DEG;   // 0 = straight up, + = to the right
-  return {date, obs, sun, moon, elong, tng, bearing, tiltUp:90-Math.abs(bearing)};
+  const alpha = 90-Math.abs(bearing);                            // where the light arrives from, degrees above level
+  // Myers-Beaghton & Myers (2014) eq. 12: the slope of a ruler-straight line from Moon to Sun, seen facing the Moon
+  const dphi = Math.abs(((moon.az-sun.az+540)%360)-180)*RAD, em = moon.alt*RAD, es = sun.alt*RAD;
+  const beta = Math.atan2(Math.sin(es)-Math.sin(em), Math.cos(es)*Math.sin(dphi))*DEG;
+  // true direction of sunlight at the Moon, and the lit fraction seen from here
+  const light = norm([sun.v[0]*sun.km-moon.v[0]*moon.km, sun.v[1]*sun.km-moon.v[1]*moon.km, sun.v[2]*sun.km-moon.v[2]*moon.km]);
+  const frac = (1-dot(light,moon.v))/2;
+  return {date, obs, sun, moon, elong, tng, bearing, alpha, beta, delta:alpha-beta, light, frac, side:bearing>=0?1:-1};
 }
 const EARTH_RADII_PER_AU = 23454.78, OBLIQ = 23.44*RAD;
 const ecl = v => [v.x, v.y*Math.cos(OBLIQ)+v.z*Math.sin(OBLIQ), -v.y*Math.sin(OBLIQ)+v.z*Math.cos(OBLIQ)];
@@ -259,7 +272,7 @@ function label(x, s, px, py, col, align){ x.fillStyle = col||C.text; x.textAlign
 /* ---------- 1. sky view ---------- */
 function drawSky(g){
   const {x,w,h} = prep($('skyC'));
-  const string = S.proj==='string', fov = Math.min(S.fov, string?130:300)*RAD;
+  const string = S.proj==='string', fov = Math.min(S.fov, string?150:300)*RAD;
   const f = dir(S.az0,S.alt0), r = [Math.cos(S.az0*RAD), -Math.sin(S.az0*RAD), 0];
   const u = [-Math.sin(S.az0*RAD)*Math.sin(S.alt0*RAD), -Math.cos(S.az0*RAD)*Math.sin(S.alt0*RAD), Math.cos(S.alt0*RAD)];
   const sc = string ? (w/2)/Math.tan(fov/2) : w/fov;
@@ -267,45 +280,49 @@ function drawSky(g){
     if(string){ const cx=dot(p,r), cy=dot(p,u), cz=dot(p,f); if(cz<.06) return null; return [w/2+sc*cx/cz, h/2-sc*cy/cz]; }
     const a = toAzAlt(p), dx = ((a.az-S.az0+540)%360)-180; return [w/2+sc*dx*RAD, h/2-sc*(a.alt-S.alt0)*RAD]; };
   poly.jump = string ? 1e9 : sc*Math.PI;
-  // ground
   x.fillStyle = C.ground;
   { const yh = string ? h/2+sc*Math.tan(S.alt0*RAD) : h/2+sc*S.alt0*RAD; if(yh<h) x.fillRect(0,Math.max(0,yh),w,h); }
-  // grid
   x.lineWidth = 1; x.strokeStyle = C.grid;
   for(const alt of [30,60]){ const pts=[]; for(let a=0;a<=360;a+=3) pts.push(P(dir(a,alt))); poly(x,pts); x.stroke(); }
   for(let a=0;a<360;a+=45){ const pts=[]; for(let al=0;al<=89;al+=3) pts.push(P(dir(a+.01,al))); poly(x,pts); x.stroke(); }
   x.strokeStyle = C.horizon; x.lineWidth = 1.5; { const pts=[]; for(let a=0;a<=360;a+=2) pts.push(P(dir(a,0))); poly(x,pts); x.stroke(); }
   [['N',0],['NE',45],['E',90],['SE',135],['S',180],['SW',225],['W',270],['NW',315]].forEach(([s,a])=>{ const p=P(dir(a,0)); if(p && p[0]>8&&p[0]<w-8&&p[1]>8&&p[1]<h-4) label(x,s,p[0],p[1]+12,C.dim,'center'); });
-  // great circle
+  if(!string) for(const alt of [30,60]){ const p=P(dir(S.az0,alt)); if(p && p[1]>10 && p[1]<h-10) label(x,alt+'° up',w/2+5,p[1]-8,C.dim); }
+  // great circle through the Moon and the Sun
   const m = g.moon.v, t = g.tng, pm = P(m), ps = P(g.sun.v);
   x.strokeStyle = C.arc; x.lineWidth = 1; x.globalAlpha=.4; x.setLineDash([4,5]);
   { const pts=[]; for(let a=0;a<=360;a+=2) pts.push(P(mix(m,t,Math.cos(a*RAD),Math.sin(a*RAD)))); poly(x,pts); x.stroke(); }
   x.setLineDash([]); x.globalAlpha=1; x.lineWidth = 2.5;
   { const pts=[]; for(let i=0;i<=80;i++){ const a=g.elong*i/80; pts.push(P(mix(m,t,Math.cos(a),Math.sin(a)))); } poly(x,pts); x.stroke(); }
-  // straight guess
-  let mismatch = null;
-  if(pm && ps){
-    x.strokeStyle = C.guess; x.lineWidth = 1.5; x.setLineDash([6,5]); x.beginPath(); x.moveTo(pm[0],pm[1]); x.lineTo(ps[0],ps[1]); x.stroke(); x.setLineDash([]);
-  }
-  // moon
+  poly.jump = 1e9;
+  // the straight line across the picture
+  if(pm && ps){ x.strokeStyle = C.guess; x.lineWidth = 1.5; x.setLineDash([6,5]); x.beginPath(); x.moveTo(pm[0],pm[1]); x.lineTo(ps[0],ps[1]); x.stroke(); x.setLineDash([]); }
   const pm2 = P(mix(m,t,Math.cos(.02),Math.sin(.02)));
-  const frac = g.frac;
   if(pm && pm2){
     const ang = Math.atan2(pm2[1]-pm[1], pm2[0]-pm[0]);
-    if(ps){ let d = (Math.atan2(ps[1]-pm[1],ps[0]-pm[0])-ang)*DEG; d = ((d+540)%360)-180; mismatch = Math.abs(d); }
-    const rM = S.big ? 17 : Math.max(1.5, sc*0.0045);
-    litDisc(x, pm[0], pm[1], rM, ang, frac);
-    if(S.big){ x.strokeStyle=C.arc; x.fillStyle=C.arc; x.lineWidth=2; arrow(x, pm[0]+Math.cos(ang)*(rM+4), pm[1]+Math.sin(ang)*(rM+4), pm[0]+Math.cos(ang)*(rM+30), pm[1]+Math.sin(ang)*(rM+30), 8); }
-    label(x, g.moon.alt<0?'Moon (below horizon)':'Moon', pm[0], pm[1]-rM-12, C.text, 'center');
+    const rM = S.big ? 15 : Math.max(1.5, sc*0.0045);
+    litDisc(x, pm[0], pm[1], rM, ang, g.frac);
+    label(x, g.moon.alt<SET?'Moon (below horizon)':'Moon', pm[0], pm[1]-rM-12, C.text, 'center');
   }
-  if(ps){ const rS = S.big ? 11 : Math.max(1.5, sc*0.00465); sunDisc(x, ps[0], ps[1], rS, g.sun.alt<0); label(x, g.sun.alt<0?'Sun (below horizon)':'Sun', ps[0], ps[1]-Math.max(rS,4)-12, C.text, 'center'); }
-  poly.jump = 1e9;
+  if(ps){ const rS = S.big ? 11 : Math.max(1.5, sc*0.00465); sunDisc(x, ps[0], ps[1], rS, g.sun.alt<SET); label(x, g.sun.alt<SET?'Sun (below horizon)':'Sun', ps[0], ps[1]-Math.max(rS,4)-12, C.text, 'center'); }
+  // inset: the Moon as it looks when you face it, with level marked
+  { const bw=150, bh=118, left = !(pm && pm[0]<bw+30 && pm[1]<bh+30) && !(ps && ps[0]<bw+30 && ps[1]<bh+30);
+    const bx = left ? 10 : w-bw-10, by = 10, cx = bx+bw/2, cy = by+bh/2+8, R = 22, d = g.side;
+    x.fillStyle='rgba(7,12,31,.88)'; x.strokeStyle='rgba(143,160,216,.5)'; x.lineWidth=1; x.beginPath(); x.rect(bx,by,bw,bh); x.fill(); x.stroke();
+    label(x,'The Moon, facing it',cx,by+11,C.text,'center');
+    x.strokeStyle='rgba(233,236,248,.45)'; x.setLineDash([3,3]); x.beginPath(); x.moveTo(bx+8,cy); x.lineTo(bx+bw-8,cy); x.stroke(); x.setLineDash([]);
+    label(x,'level',d>0?bx+10:bx+bw-10,cy-8,C.dim,d>0?'left':'right');
+    const aA = Math.atan2(-Math.sin(g.alpha*RAD), d*Math.cos(g.alpha*RAD)), aB = Math.atan2(-Math.sin(g.beta*RAD), d*Math.cos(g.beta*RAD));
+    litDisc(x,cx,cy,R,aA,g.frac);
+    x.strokeStyle=C.guess; x.fillStyle=C.guess; x.lineWidth=1.5; x.setLineDash([4,3]); x.beginPath(); x.moveTo(cx+Math.cos(aB)*(R+3),cy+Math.sin(aB)*(R+3)); x.lineTo(cx+Math.cos(aB)*(R+24),cy+Math.sin(aB)*(R+24)); x.stroke(); x.setLineDash([]);
+    x.strokeStyle=C.arc; x.fillStyle=C.arc; x.lineWidth=2; arrow(x,cx+Math.cos(aA)*(R+3),cy+Math.sin(aA)*(R+3),cx+Math.cos(aA)*(R+24),cy+Math.sin(aA)*(R+24),7);
+  }
   const view = string ? 'Taut-string view' : 'Flat panorama view';
   let note;
   if(!pm) note = 'The Moon is outside this view. Use "On Moon" or drag to find it.';
-  else if(!ps) note = string ? 'The Sun is outside this view. A straight-lens view cannot take in much more than a third of the sky at once; switch to the flat panorama to see both.' : 'The Sun is outside this view. Widen the field of view or drag to find it.';
-  else if(mismatch<1.5) note = view+': the amber arc and the straight pink line agree. The lit side aims straight at the Sun.';
-  else note = view+': the arc leaves the Moon '+mismatch.toFixed(0)+'° away from the straight pink line to the Sun. That gap comes from flattening the sky onto a map. Switch to the taut-string view and it closes.';
+  else if(!ps) note = string ? 'The Sun is outside this view. A straight-lens view cannot take in much more than a third of the sky at once, so when the two are far apart use the flat panorama to see both.' : 'The Sun is outside this view. Widen the field of view or drag to find it.';
+  else if(string) note = view+': the amber path and the straight pink line lie on top of each other, and the lit side aims straight along them at the Sun. In a frame this wide, up at the Moon is toward the overhead point where the height rings close, not straight up the screen.';
+  else note = view+': the amber path has to bend on this map, so it parts from the straight pink line. Switch to the taut-string view and the two become one line.';
   $('skyNote').textContent = note;
 }
 
@@ -314,30 +331,46 @@ function cam(yaw, pitch){ const cy=Math.cos(yaw*RAD), sy=Math.sin(yaw*RAD), cp=M
   return p => { const x1=p[0]*cy-p[1]*sy, y1=p[0]*sy+p[1]*cy; return [x1, p[2]*cp+y1*sp, p[2]*sp-y1*cp]; }; } // [right, up, toward viewer]
 
 /* ---------- 2. horizon view from outside ---------- */
+const km = v => Math.round(v/100)*100;
 function drawHzn(g){
   const {x,w,h} = prep($('hznC'));
-  const V = cam(S.hznYaw,S.hznPitch), R = Math.min(w,h)*.44, ox = w/2, oy = h*.63;
+  if(S.hznAuto){ const dAz = ((g.sun.az-g.moon.az+540)%360)-180; S.hznYaw = g.moon.az+dAz/2; }   // face midway between the two until the viewer turns it
+  const V = cam(S.hznYaw,S.hznPitch), R = Math.min(w*.40,h*.50), ox = w/2, oy = h*.66;
   const P = p => { const v=V(p); return [ox+R*v[0], oy-R*v[1], v[2]]; };
+  const sc3 = (v,k) => [v[0]*k,v[1]*k,v[2]*k];
+  const clampLabel = (s,px,py,col) => label(x,s,Math.max(8+x.measureText(s).width/2,Math.min(w-8-x.measureText(s).width/2,px)),Math.max(10,Math.min(h-10,py)),col,'center');
+  // your horizon: a flat disc with compass points
   { const pts=[]; for(let a=0;a<360;a+=4) pts.push(P(dir(a,0))); poly(x,pts,true); x.fillStyle=C.ground; x.fill(); x.strokeStyle=C.horizon; x.lineWidth=1.5; x.stroke(); }
   x.strokeStyle = C.grid; x.lineWidth = 1;
-  for(const alt of [30,60]){ const pts=[]; for(let a=0;a<=360;a+=4) pts.push(P(dir(a,alt))); poly(x,pts); x.stroke(); }
-  for(let a=0;a<360;a+=45){ const pts=[]; for(let al=0;al<=90;al+=4) pts.push(P(dir(a,al))); poly(x,pts); x.stroke(); }
-  [['N',0],['E',90],['S',180],['W',270]].forEach(([s,a])=>{ const p=P(dir(a,0).map(c=>c*1.13)); label(x,s,p[0],p[1],C.dim,'center'); });
-  const m=g.moon.v, s=g.sun.v, t=g.tng, O=P([0,0,0]), pm=P(m), ps=P(s);
-  // sweep of directions from Moon to Sun
-  { const pts=[O]; for(let i=0;i<=60;i++){ const a=g.elong*i/60; pts.push(P(mix(m,t,Math.cos(a),Math.sin(a)))); } poly(x,pts,true); x.fillStyle='rgba(240,176,64,.16)'; x.fill(); }
-  x.strokeStyle=C.arc; x.globalAlpha=.4; x.setLineDash([4,5]); { const pts=[]; for(let a=0;a<=360;a+=3) pts.push(P(mix(m,t,Math.cos(a*RAD),Math.sin(a*RAD)))); poly(x,pts); x.stroke(); }
-  x.setLineDash([]); x.globalAlpha=1; x.lineWidth=2.5; { const pts=[]; for(let i=0;i<=60;i++){ const a=g.elong*i/60; pts.push(P(mix(m,t,Math.cos(a),Math.sin(a)))); } poly(x,pts); x.stroke(); }
-  x.lineWidth=1.2; x.strokeStyle='rgba(233,236,248,.6)'; x.beginPath(); x.moveTo(O[0],O[1]); x.lineTo(pm[0],pm[1]); x.stroke();
-  x.strokeStyle=C.sun; x.fillStyle=C.sun; x.lineWidth=1.6; arrow(x,O[0],O[1],O[0]+(ps[0]-O[0])*.55,O[1]+(ps[1]-O[1])*.55,7);
-  x.globalAlpha=.5; x.beginPath(); x.moveTo(O[0],O[1]); x.lineTo(ps[0],ps[1]); x.stroke(); x.globalAlpha=1;
-  // parallel sunlight arriving at the Moon
-  { const a=P(mix(m,s,1,.62)), b=P(mix(m,s,1,.16)); x.setLineDash([]); arrow(x,a[0],a[1],b[0],b[1],7); label(x,'sunlight',a[0]+6,a[1]-8,C.sun); }
-  x.fillStyle=C.text; x.beginPath(); x.arc(O[0],O[1],3.5,0,7); x.fill(); label(x,'you',O[0]+7,O[1]+10,C.dim);
-  const L=V(s), rM = S.big?13:Math.max(1.5,R*.0045), rS = S.big?9:Math.max(1.5,R*.00465);
-  sunDisc(x,ps[0],ps[1],rS,g.sun.alt<0); label(x,g.sun.alt<0?'Sun (below)':'Sun',ps[0],ps[1]-Math.max(rS,4)-10,C.text,'center');
-  x.globalAlpha = g.moon.alt<0?.6:1; litDisc(x,pm[0],pm[1],rM,Math.atan2(-L[1],L[0]),(1+L[2])/2); x.globalAlpha=1;
-  label(x,g.moon.alt<0?'Moon (below)':'Moon',pm[0],pm[1]-rM-10,C.text,'center');
+  for(let a=0;a<360;a+=45){ const p=P(dir(a,0)), q=P(sc3(dir(a,0),.93)); x.beginPath(); x.moveTo(p[0],p[1]); x.lineTo(q[0],q[1]); x.stroke(); }
+  [['N',0],['E',90],['S',180],['W',270]].forEach(([s,a])=>{ const p=P(sc3(dir(a,0),1.14)); label(x,s,p[0],p[1],C.dim,'center'); });
+  const m=g.moon.v, s=g.sun.v, t=g.tng, O=P([0,0,0]);
+  const rm=.8, rs=1.12, Pm=P(sc3(m,rm)), Ps=P(sc3(s,rs));
+  // height above the horizon: drop line to the ground and the bearing line along it
+  x.strokeStyle='rgba(143,160,216,.55)'; x.setLineDash([2,4]);
+  for(const [v,k] of [[m,rm],[s,rs]]){ const top=P(sc3(v,k)), foot=P([v[0]*k,v[1]*k,0]); x.beginPath(); x.moveTo(top[0],top[1]); x.lineTo(foot[0],foot[1]); x.lineTo(O[0],O[1]); x.stroke(); }
+  x.setLineDash([]);
+  // the angle between the two lines of sight
+  { const pts=[O]; for(let i=0;i<=40;i++){ const a=g.elong*i/40; pts.push(P(sc3(mix(m,t,Math.cos(a),Math.sin(a)),.4))); } poly(x,pts,true); x.fillStyle='rgba(240,176,64,.18)'; x.fill();
+    x.strokeStyle=C.arc; x.lineWidth=2; poly(x,pts.slice(1)); x.stroke();
+    const mid=P(sc3(mix(m,t,Math.cos(g.elong/2),Math.sin(g.elong/2)),.55)); label(x,(g.elong*DEG).toFixed(0)+'°',mid[0],mid[1],C.arc,'center'); }
+  // lines of sight, running on past the picture
+  const sight = (v,k,col,txt) => { const a=P(sc3(v,k)), b=P(sc3(v,k+.42)); x.strokeStyle=col; x.fillStyle=col; x.lineWidth=1.6;
+    x.beginPath(); x.moveTo(O[0],O[1]); x.lineTo(a[0],a[1]); x.stroke(); x.setLineDash([5,4]); arrow(x,a[0],a[1],b[0],b[1],7); x.setLineDash([]);
+    clampLabel(txt,b[0],b[1]+(b[1]<O[1]?-11:12),col); };
+  label(x,'Moon: '+km(g.moon.km).toLocaleString('en-US')+' km along the white line',8,14,'rgba(233,236,248,.9)');
+  label(x,'Sun: '+(g.sun.km/1e6).toFixed(1)+' million km along the amber line',8,31,C.sun);
+  sight(m,rm,'rgba(233,236,248,.85)','to the Moon');
+  sight(s,rs,C.sun,'to the Sun');
+  // sunlight arriving at the Moon, parallel to your own line to the Sun
+  { const a=P([m[0]*rm+g.light[0]*.5,m[1]*rm+g.light[1]*.5,m[2]*rm+g.light[2]*.5]), b=P([m[0]*rm+g.light[0]*.13,m[1]*rm+g.light[1]*.13,m[2]*rm+g.light[2]*.13]);
+    x.strokeStyle=C.sun; x.fillStyle=C.sun; x.lineWidth=1.6; arrow(x,a[0],a[1],b[0],b[1],7); const ux=a[0]-b[0], uy=a[1]-b[1], ul=Math.hypot(ux,uy)||1; clampLabel('sunlight',a[0]+ux/ul*26,a[1]+uy/ul*12,C.sun); }
+  x.fillStyle=C.text; x.beginPath(); x.arc(O[0],O[1],3.5,0,7); x.fill(); label(x,'you',O[0]+7,O[1]+11,C.dim);
+  const L=V(g.light), rM = S.big?12:2, rS = S.big?8:2;
+  sunDisc(x,Ps[0],Ps[1],rS,false);
+  litDisc(x,Pm[0],Pm[1],rM,Math.atan2(-L[1],L[0]),(1+L[2])/2);
+  const below = [g.moon.alt<SET?'Moon':'', g.sun.alt<SET?'Sun':''].filter(Boolean);
+  if(below.length) label(x,below.join(' and ')+' below your horizon',8,h-12,C.dim);
 }
 
 /* ---------- 3. space view ---------- */
@@ -365,21 +398,23 @@ function drawSpace(g){
 
 /* ---------- readouts ---------- */
 const compass = az => ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'][Math.round(az/22.5)%16];
+const SET = -0.8;   // a disc on the horizon is still in view until its centre is about this far below level
 const hgt = a => (a<0?'−':'')+Math.abs(a).toFixed(1)+'°';
+const lvl = a => Math.abs(a).toFixed(0)+'° '+(a>=0?'above':'below')+' level';
 function readouts(g){
   $('rSun').textContent = hgt(g.sun.alt)+' / '+compass(g.sun.az)+' '+g.sun.az.toFixed(0)+'°';
   $('rMoon').textContent = hgt(g.moon.alt)+' / '+compass(g.moon.az)+' '+g.moon.az.toFixed(0)+'°';
   $('rSep').textContent = (g.elong*DEG).toFixed(1)+'°';
   $('rLit').textContent = (g.frac*100).toFixed(0)+'%';
-  const up = g.tiltUp;
-  $('rTilt').textContent = Math.abs(up).toFixed(0)+'° '+(up>=0?'above':'below')+' level';
+  $('rAlpha').textContent = lvl(g.alpha);
+  $('rBeta').textContent = lvl(g.beta);
+  $('rDelta').textContent = Math.abs(g.delta).toFixed(0)+'°';
   const d = new Date(S.t); $('rUtc').textContent = d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate())+' '+pad(d.getUTCHours())+':'+pad(d.getUTCMinutes());
-  const lower = g.moon.alt-g.sun.alt; let v;
+  let v;
   if(g.frac<.03||g.frac>.97) v = 'The Moon is almost '+(g.frac<.5?'new':'full')+', so there is too little shadow edge to judge its tilt. Try another date, or press "Find a striking example".';
-  else if(g.moon.alt<0) v = 'The Moon is below the horizon at this moment, so there is nothing to see from the ground. Move the time slider, or press "Find a striking example".';
-  else if(up>4 && lower>4) v = 'The Moon\'s lit side points '+up.toFixed(0)+'° above level, yet the Sun is '+lower.toFixed(0)+'° lower in the sky than the Moon'+(g.sun.alt<0?' (it has set)':'')+'. That mismatch is the Moon tilt puzzle. Follow the amber arc: it leaves the Moon heading upward and still ends at the Sun.';
-  else if(up<-4 && lower<-4) v = 'The Moon\'s lit side points '+(-up).toFixed(0)+'° below level, yet the Sun is '+(-lower).toFixed(0)+'° higher in the sky than the Moon. Follow the amber arc: it leaves the Moon heading downward and still ends at the Sun.';
-  else v = 'Right now the lit side points '+Math.abs(up).toFixed(0)+'° '+(up>=0?'above':'below')+' level and the Sun is '+Math.abs(lower).toFixed(0)+'° '+(lower>=0?'lower':'higher')+' than the Moon, so little looks odd. Press "Find a striking example" for a moment when it does.';
+  else if(g.moon.alt<SET) v = 'The Moon is below the horizon at this moment, so there is nothing to see from the ground. Move the time slider, or press "Find a striking example".';
+  else if(Math.abs(g.delta)>=10) v = 'The Moon\'s lit side points '+lvl(g.alpha)+(g.sun.alt<SET?', and the Sun has set':'')+'. Picture a ruler-straight line from the Moon to the Sun and you would expect '+lvl(g.beta)+' instead. That '+Math.abs(g.delta).toFixed(0)+'° gap is the Moon tilt effect. It comes from how a line across a wide sky gets pictured. The light itself is straight.';
+  else v = 'Right now the lit side points '+lvl(g.alpha)+' and the straight-line guess is '+lvl(g.beta)+', only '+Math.abs(g.delta).toFixed(0)+'° apart, so nothing looks odd. Press "Find a striking example" for a moment when it does.';
   $('verdict').textContent = v;
 }
 
@@ -389,7 +424,7 @@ function recentre(){
   if(S.centre==='free' || !G) return;
   let v = S.centre==='moon' ? G.moon.v : S.centre==='sun' ? G.sun.v : mix(G.moon.v,G.tng,Math.cos(G.elong/2),Math.sin(G.elong/2));
   const a = toAzAlt(v); S.az0 = a.az; S.alt0 = Math.max(2, Math.min(80, a.alt));
-  if(S.proj==='wide' && S.centre==='mid'){ let top=-90; for(let i=0;i<=20;i++){ const q=G.elong*i/20; top=Math.max(top, toAzAlt(mix(G.moon.v,G.tng,Math.cos(q),Math.sin(q))).alt); }
+  if(S.proj==='wide' && S.centre==='mid'){ const dAz = ((G.sun.az-G.moon.az+540)%360)-180; S.az0 = (G.moon.az+dAz/2+360)%360; S.fov = Math.max(S.fov, Math.min(300, Math.round(Math.abs(dAz)+50))); let top=-90; for(let i=0;i<=20;i++){ const q=G.elong*i/20; top=Math.max(top, toAzAlt(mix(G.moon.v,G.tng,Math.cos(q),Math.sin(q))).alt); }
     S.alt0 = Math.max(5, Math.min(60, (top+Math.min(0,G.sun.alt,G.moon.alt))/2+4)); }
 }
 function syncInputs(){
@@ -398,7 +433,7 @@ function syncInputs(){
   $('time').value = p.hour*60+p.minute;
   $('timeLabel').textContent = pad(p.hour)+':'+pad(p.minute)+(S.tz==='UTC'?' UT':' local');
   $('lat').value = S.lat; $('lon').value = S.lon; $('loc').value = S.loc;
-  $('fov').value = S.fov; $('fovLabel').textContent = Math.min(S.fov,S.proj==='string'?130:300)+'°';
+  $('fov').value = S.fov; $('fovLabel').textContent = Math.min(S.fov,S.proj==='string'?150:300)+'°';
   $('hznTilt').value = S.hznPitch; $('spTilt').value = S.spPitch;
   const seg = (id,val) => document.querySelectorAll('#'+id+' button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.v===val)));
   seg('scaleSeg', S.big?'big':'true'); seg('projSeg', S.proj); seg('centreSeg', S.centre);
@@ -407,7 +442,7 @@ function syncInputs(){
 function render(){
   queued = false;
   try{
-    G = geometry(S.t,S.lat,S.lon); G.frac = A.Illumination(A.Body.Moon, G.date).phase_fraction;
+    G = geometry(S.t,S.lat,S.lon);
     recentre(); syncInputs(); readouts(G); drawSky(G); drawHzn(G); drawSpace(G);
   }catch(e){ $('verdict').textContent = 'Could not calculate this moment ('+e.message+'). Try a different date or place.'; }
 }
@@ -418,11 +453,10 @@ function findExample(){
   const step = 10*6e4; let best=null, bestScore=-1, start = S.t - (S.t%step) + step;
   for(let i=0;i<30*144;i++){
     const ms = start+i*step, g = geometry(ms,S.lat,S.lon);
-    if(g.sun.alt<-5 || g.sun.alt>10 || g.moon.alt<15) continue;
-    const e = g.elong*DEG; if(e<70 || e>150) continue;
-    const score = Math.min(g.tiltUp, g.moon.alt-g.sun.alt);
+    if(g.sun.alt<0.5 || g.moon.alt<15 || g.frac<.15 || g.frac>.9) continue;   // both up, and enough shadow edge to see
+    const score = Math.abs(g.delta);
     if(score>bestScore){ bestScore=score; best=ms; }
-    if(score>=22) break;
+    if(score>=45) break;
   }
   if(best!==null){ S.t = best; S.centre='mid'; S.proj='wide'; S.fov = Math.round(Math.min(300, geometry(best,S.lat,S.lon).elong*DEG+70)); }
   return best!==null;
@@ -457,14 +491,16 @@ function drag(c, fn){ let on=false, lx=0, ly=0;
   c.addEventListener('pointerdown', e => { on=true; lx=e.clientX; ly=e.clientY; try{c.setPointerCapture(e.pointerId);}catch(_){} c.style.cursor='grabbing'; });
   c.addEventListener('pointermove', e => { if(!on) return; fn(e.clientX-lx, e.clientY-ly, c); lx=e.clientX; ly=e.clientY; update(); });
   const end = () => { on=false; c.style.cursor='grab'; }; c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end); }
-drag($('skyC'), (dx,dy,c) => { const k = Math.min(S.fov,S.proj==='string'?130:300)/c.clientWidth; S.centre='free'; S.az0 = (S.az0-dx*k+360)%360; S.alt0 = Math.max(2,Math.min(80,S.alt0+dy*k)); });
-drag($('hznC'), (dx,dy) => { S.hznYaw += dx*.5; S.hznPitch = Math.max(0,Math.min(90,S.hznPitch+dy*.4)); });
+drag($('skyC'), (dx,dy,c) => { const k = Math.min(S.fov,S.proj==='string'?150:300)/c.clientWidth; S.centre='free'; S.az0 = (S.az0-dx*k+360)%360; S.alt0 = Math.max(2,Math.min(80,S.alt0+dy*k)); });
+drag($('hznC'), (dx,dy) => { S.hznAuto = false; S.hznYaw += dx*.5; S.hznPitch = Math.max(0,Math.min(90,S.hznPitch+dy*.4)); });
 drag($('spC'), (dx,dy) => { S.spYaw += dx*.5; S.spPitch = Math.max(0,Math.min(90,S.spPitch+dy*.4)); });
 if(window.ResizeObserver) new ResizeObserver(update).observe(document.querySelector('main')); else window.addEventListener('resize', update);
 if(document.fonts && document.fonts.ready) document.fonts.ready.then(update);
 
+window.moonTilt = {geometry, spaceGeometry, zonedToUtc, parts};
+
 /* ---------- boot, keeping the viewer's settings across a page update ---------- */
-const KEEP = ['t','loc','lat','lon','tz','proj','centre','fov','big','hznYaw','hznPitch','spYaw','spPitch'];
+const KEEP = ['t','loc','lat','lon','tz','proj','centre','fov','big','hznYaw','hznPitch','hznAuto','spYaw','spPitch'];
 function start(d){
   let restored = false;
   if(d && typeof d.t==='number'){ for(const k of KEEP) if(k in d) S[k]=d[k]; if(S.centre==='free') S.centre='mid'; restored = true; }

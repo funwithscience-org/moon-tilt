@@ -8,14 +8,29 @@ Set a date, time and place, then compare:
 
 - **Flat panorama view** – the sky laid out as a map (compass across, height up). The great-circle arc from the Moon to the Sun bends.
 - **Taut-string view** – the sky as a stretched string or a straight-lens camera shows it. The same arc is a straight line and the lit side aims along it.
-- **Horizon view from outside** – the directions to the Sun and Moon from the observer's horizon, with sunlight reaching the Moon parallel to the observer's own line to the Sun.
+- **Horizon view from outside** – the observer's lines of sight to the Sun and Moon, with sunlight reaching the Moon parallel to the observer's own line to the Sun.
 - **Earth and Moon from space** – with a switch between enlarged and true scale.
 
 ## How it works
 
-Sun and Moon positions are calculated in the browser by [Astronomy Engine](https://github.com/cosinekitty/astronomy) (Don Cross, MIT licence) for the chosen place on Earth's surface. Atmospheric refraction is left out, so positions very close to the horizon can differ from what is seen by up to about half a degree.
+Sun and Moon positions are calculated in the browser by [Astronomy Engine](https://github.com/cosinekitty/astronomy) (Don Cross, MIT licence) for the chosen place on Earth's surface. Atmospheric refraction is left out, so heights very close to the horizon can differ from what is seen by up to about half a degree.
 
 The page is a single file, `docs/index.html`, served by GitHub Pages.
+
+## Checking the numbers
+
+`moonTilt.geometry(utcMilliseconds, latitude, longitude)` is exposed in the browser console and returns every figure the page draws.
+
+Checked against Skyfield with the JPL DE421 ephemeris at 400 random moments between 2000 and 2050, at latitudes from 80° S to 80° N:
+
+| Quantity | Largest difference |
+| --- | --- |
+| Sun and Moon height and compass direction | 0.009° |
+| Direction the lit side points (α) | 0.015° |
+| Straight-line guess (β) | 0.016° |
+| Moon distance | 54 km |
+
+α, β and the gap δ = α − β follow Myers-Beaghton & Myers, "The Moon Tilt Illusion", KoG 18 (2014), equations 3, 12 and 13. Atmospheric refraction is left out.
 
 ## See also
 
