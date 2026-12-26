@@ -141,9 +141,9 @@ button,select,input{font:inherit;color:inherit}
   </section>
   <section class="card">
     <h2>Earth and Moon from space</h2>
-    <div class="bar"><label>Tilt <input id="spTilt" type="range" min="0" max="90" step="1"></label><span id="spScale" style="font-size:13px;color:var(--muted)"></span></div>
+    <div class="bar"><div class="seg" id="scaleSegSp"><button type="button" data-v="big" aria-pressed="true">Enlarged to see</button><button type="button" data-v="true" aria-pressed="false">True scale</button></div><label>Tilt <input id="spTilt" type="range" min="0" max="90" step="1"></label><span id="spScale" style="font-size:13px;color:var(--muted)"></span></div>
     <canvas id="spC" aria-label="Earth, Moon and the direction of sunlight seen from space"></canvas>
-    <p>The white dot on Earth is your place; the thin line is your view to the Moon. Switch to True scale above to see how small and far apart Earth and Moon are. The Sun is about 390 times farther than the Moon, so its rays arrive side by side at both.</p>
+    <p>The white dot on Earth is your place; the thin line is your view to the Moon. Switch to True scale to see how small and far apart Earth and Moon are. The Sun is about 390 times farther than the Moon, so its rays arrive side by side at both.</p>
   </section>
 </div>
 
@@ -448,7 +448,7 @@ function syncInputs(){
   $('fov').value = S.fov; $('fovLabel').textContent = Math.min(S.fov,S.proj==='string'?150:300)+'°';
   $('hznTilt').value = S.hznPitch; $('spTilt').value = S.spPitch;
   const seg = (id,val) => document.querySelectorAll('#'+id+' button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.v===val)));
-  seg('scaleSeg', S.big?'big':'true'); seg('projSeg', S.proj); seg('centreSeg', S.centre);
+  seg('scaleSeg', S.big?'big':'true'); seg('scaleSegSp', S.big?'big':'true'); seg('projSeg', S.proj); seg('centreSeg', S.centre);
   $('play').textContent = $('playHzn').textContent = S.playing ? 'Pause' : 'Play';
   $('hznClock').textContent = p.year+'-'+pad(p.month)+'-'+pad(p.day)+' '+pad(p.hour)+':'+pad(p.minute)+(S.tz==='UTC'?' UT':'');
 }
@@ -495,6 +495,7 @@ function tick(ts){ if(!S.playing) return; if(ts-last>40){ S.t += 4*6e4; last = t
 for(const id of ['play','playHzn']) $(id).addEventListener('click', () => { S.playing = !S.playing; if(S.playing) requestAnimationFrame(tick); update(); });
 function segClick(id, fn){ $(id).addEventListener('click', e => { const b = e.target.closest('button'); if(b){ fn(b.dataset.v); update(); } }); }
 segClick('scaleSeg', v => S.big = v==='big');
+segClick('scaleSegSp', v => S.big = v==='big');
 segClick('projSeg', v => S.proj = v);
 segClick('centreSeg', v => S.centre = v);
 $('fov').addEventListener('input', e => { S.fov = +e.target.value; update(); });
