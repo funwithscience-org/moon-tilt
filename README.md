@@ -11,6 +11,8 @@ Set a date, time and place, then compare:
 - **Horizon view from outside** – the observer's lines of sight to the Sun and Moon, with sunlight reaching the Moon parallel to the observer's own line to the Sun.
 - **Earth and Moon from space** – with a switch between enlarged and true scale.
 
+The page also embeds fromjesse's filmed outdoor string test (YouTube, from 6:40).
+
 ## How it works
 
 Sun and Moon positions are calculated in the browser by [Astronomy Engine](https://github.com/cosinekitty/astronomy) (Don Cross, MIT licence) for the chosen place on Earth's surface. Atmospheric refraction is left out, so heights very close to the horizon can differ from what is seen by up to about half a degree.
