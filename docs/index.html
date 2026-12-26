@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moon tilt explorer</title>
+<meta name="claude:search" content="An interactive astronomy tool showing why the Moon's lit side seems not to point at the Sun. Pick a date, time and city, then compare a flat panorama of the sky, a taut-string camera view, a draggable outside view of the observer's horizon, and a Sun-Earth-Moon space view with a true-scale switch. Dark sky panels with an amber great-circle arc. Also known as the Moon tilt illusion or Moon terminator illusion demo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: controls and verdict on top, one wide sky panel, then two side-by-side 3D panels. */
+:root{--bg:#eef0f6;--panel:#ffffff;--ink:#161b2e;--muted:#5a6280;--line:#d4d8e6;--accent:#b86e00;--sky:#0d1530;
+--display:"Bricolage Grotesque","Trebuchet MS",sans-serif;--body:"IBM Plex Sans","Segoe UI",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a0f22;--panel:#141b36;--ink:#e9ecf8;--muted:#9aa3c4;--line:#2a3358;--accent:#f0b040;--sky:#070c1f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0a0f22;--panel:#141b36;--ink:#e9ecf8;--muted:#9aa3c4;--line:#2a3358;--accent:#f0b040;--sky:#070c1f;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.5 var(--body)}
+main{max-width:1120px;margin:0 auto;padding:20px 16px 40px;display:flex;flex-direction:column;gap:16px}
+h1,h2{font-family:var(--display);text-wrap:balance;margin:0}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+.head h1{font-size:clamp(26px,5vw,38px);line-height:1.1}
+.head p{margin:6px 0 0;color:var(--muted);max-width:65ch}
+</style>
+<header class="head">
+  <h1>Moon tilt explorer</h1>
+  <p>The Moon's lit side always faces the Sun. Across a wide stretch of sky it often looks as if it doesn't. Set a date, time and place, then compare the views below.</p>
+</header>
+
+<style>
+.controls{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-wrap:wrap;gap:12px 16px;align-items:flex-end}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.field>span{font-size:12px;color:var(--muted);font-weight:500}
+.field input,.field select{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;min-width:0}
+.field input[type=number]{width:92px}
+.field.grow{flex:1 1 240px}
+.field input[type=range]{padding:0;width:100%;accent-color:var(--accent)}
+.btns{display:flex;flex-wrap:wrap;gap:6px}
+.btn{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 10px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#14100a;font-weight:600}
+.seg{display:inline-flex;align-self:flex-start;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{background:var(--bg);border:0;padding:6px 10px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:#14100a;font-weight:600}
+</style>
+<section class="controls" aria-label="Date, time and place">
+  <label class="field"><span>Place</span>
+    <select id="loc"></select></label>
+  <label class="field"><span>Latitude</span><input id="lat" type="number" step="0.01" min="-89.9" max="89.9"></label>
+  <label class="field"><span>Longitude (east +)</span><input id="lon" type="number" step="0.01" min="-180" max="180"></label>
+  <label class="field"><span>Date</span><input id="date" type="date"></label>
+  <label class="field grow"><span>Time: <b id="timeLabel"></b></span><input id="time" type="range" min="0" max="1435" step="5"></label>
+  <div class="btns">
+    <button class="btn" id="dayBack" type="button">−1 day</button>
+    <button class="btn" id="dayFwd" type="button">+1 day</button>
+    <button class="btn" id="now" type="button">Now</button>
+    <button class="btn" id="play" type="button">Play</button>
+    <button class="btn primary" id="find" type="button">Find a striking example</button>
+  </div>
+  <div class="field"><span>Sun and Moon sizes, and distances in the space view</span>
+    <div class="seg" id="scaleSeg"><button type="button" data-v="big" aria-pressed="true">Enlarged to see</button><button type="button" data-v="true" aria-pressed="false">True scale</button></div>
+  </div>
+</section>
+
+<style>
+.verdict{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;padding:12px 14px}
+.verdict p{margin:0;max-width:75ch}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}
+.tile{background:var(--bg);border-radius:6px;padding:8px 10px}
+.tile span{display:block;font-size:12px;color:var(--muted)}
+.tile b{font-variant-numeric:tabular-nums;font-weight:600}
+</style>
+<section class="verdict" aria-live="polite">
+  <p id="verdict"></p>
+  <div class="tiles">
+    <div class="tile"><span>Sun height / compass</span><b id="rSun"></b></div>
+    <div class="tile"><span>Moon height / compass</span><b id="rMoon"></b></div>
+    <div class="tile"><span>Moon to Sun across the sky</span><b id="rSep"></b></div>
+    <div class="tile"><span>Moon lit</span><b id="rLit"></b></div>
+    <div class="tile"><span>Lit side points</span><b id="rTilt"></b></div>
+    <div class="tile"><span>Universal time</span><b id="rUtc"></b></div>
+  </div>
+</section>
+
+<style>
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.card h2{font-size:19px}
+.card .bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.card .bar label{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.card .bar input[type=range]{accent-color:var(--accent);width:130px}
+.card canvas{width:100%;display:block;border-radius:8px;background:var(--sky);touch-action:pan-y;cursor:grab}
+.card p{margin:0;color:var(--muted);font-size:13.5px;max-width:80ch}
+.key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--muted)}
+.key i{display:inline-block;width:18px;height:0;border-top:3px solid;vertical-align:middle;margin-right:5px}
+#skyC{height:400px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.pair canvas{height:340px}
+@media (max-width:760px){.pair{grid-template-columns:1fr}#skyC{height:320px}.pair canvas{height:300px}}
+</style>
+<section class="card">
+  <h2>What you see from the ground</h2>
+  <div class="bar">
+    <div class="seg" id="projSeg"><button type="button" data-v="wide" aria-pressed="true">Flat panorama view</button><button type="button" data-v="string" aria-pressed="false">Taut-string view</button></div>
+    <div class="seg" id="centreSeg"><button type="button" data-v="mid" aria-pressed="true">Centre between</button><button type="button" data-v="moon" aria-pressed="false">On Moon</button><button type="button" data-v="sun" aria-pressed="false">On Sun</button></div>
+    <label>Field of view <input id="fov" type="range" min="40" max="300" step="1"><b id="fovLabel"></b></label>
+  </div>
+  <canvas id="skyC" aria-label="Sky view with Sun, Moon and the arc between them"></canvas>
+  <div class="key"><span><i style="border-color:#f0b040"></i>true path of sunlight direction (great circle)</span><span><i style="border-color:#ff7aa2;border-top-style:dashed"></i>straight line you might expect</span><span><i style="border-color:#8fa0d8"></i>horizon and height rings</span></div>
+  <p id="skyNote"></p>
+  <p>The panorama lays the sky out like a flat map, compass direction across and height up, which is how most of us picture it. On that map the amber arc has to bend, so the Moon seems to aim away from the Sun. Taut-string draws the sky the way a stretched string or a straight-lens camera would: the same arc becomes a straight line and the lit side aims right along it. Drag to look around.</p>
+</section>
+
+<div class="pair">
+  <section class="card">
+    <h2>Horizon view from outside</h2>
+    <div class="bar"><label>Tilt <input id="hznTilt" type="range" min="0" max="90" step="1"></label></div>
+    <canvas id="hznC" aria-label="The observer's horizon seen from outside, with the directions to the Sun and Moon"></canvas>
+    <p>You stand at the centre of your horizon. The wire frame is only a scale for reading directions: compass bearing around, height above the horizon. Nothing sits on it. The Moon is about 384,000 km away along its line and the Sun about 390 times farther along its own, so each is drawn where its direction crosses the frame. Because the Sun is so far, sunlight reaches the Moon along the same direction as your own line to the Sun (short arrow). The amber arc sweeps through the directions between the two. Drag to turn the view. The Moon's phase looks different from out here because you are no longer looking from the centre.</p>
+  </section>
+  <section class="card">
+    <h2>Earth and Moon from space</h2>
+    <div class="bar"><label>Tilt <input id="spTilt" type="range" min="0" max="90" step="1"></label><span id="spScale" style="font-size:13px;color:var(--muted)"></span></div>
+    <canvas id="spC" aria-label="Earth, Moon and the direction of sunlight seen from space"></canvas>
+    <p>The white dot on Earth is your place; the thin line is your view to the Moon. Switch to True scale above to see how small and far apart Earth and Moon are. The Sun is about 390 times farther than the Moon, so its rays arrive side by side at both.</p>
+  </section>
+</div>
+
+<style>
+.foot{color:var(--muted);font-size:13px;max-width:80ch}
+.foot a{color:var(--accent)}
+</style>
+<footer class="foot">
+  Positions come from <a href="https://github.com/cosinekitty/astronomy">Astronomy Engine</a> by Don Cross (MIT licence), calculated in your browser for the place and moment you set, as seen from that spot on Earth's surface. Air bending light near the horizon (up to about half a degree) is left out so the geometry stays exact. Times use the chosen city's clock; a custom latitude and longitude uses Universal Time.
+</footer>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/astronomy.browser.min.js"></script>
+<script>
+(function(){
+"use strict";
+const A = window.Astronomy;
+const $ = id => document.getElementById(id);
+const RAD = Math.PI/180, DEG = 180/Math.PI;
+if(!A){ $('verdict').textContent = 'The astronomy library did not load, so nothing can be calculated. Check your connection and reload.'; return; }
+
+const PLACES = [
+  ['london','London',51.507,-0.128,'Europe/London'],
+  ['newyork','New York',40.713,-74.006,'America/New_York'],
+  ['chicago','Chicago',41.878,-87.630,'America/Chicago'],
+  ['morgantown','Morgantown, West Virginia',39.630,-79.956,'America/New_York'],
+  ['losangeles','Los Angeles',34.052,-118.244,'America/Los_Angeles'],
+  ['quito','Quito',-0.180,-78.468,'America/Guayaquil'],
+  ['singapore','Singapore',1.352,103.820,'Asia/Singapore'],
+  ['sydney','Sydney',-33.869,151.209,'Australia/Sydney'],
+  ['capetown','Cape Town',-33.925,18.424,'Africa/Johannesburg'],
+  ['tromso','Tromsø',69.649,18.956,'Europe/Oslo'],
+  ['custom','Custom (Universal Time)',0,0,'UTC']
+];
+const S = {t:Date.now(), loc:'london', lat:51.507, lon:-0.128, tz:'Europe/London',
+  proj:'wide', centre:'mid', fov:190, az0:180, alt0:30, big:true,
+  hznYaw:-25, hznPitch:28, spYaw:0, spPitch:55, playing:false};
+
+/* ---------- time zones ---------- */
+function parts(ms, tz){
+  const f = new Intl.DateTimeFormat('en-US',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric',second:'numeric'});
+  const o = {}; for(const p of f.formatToParts(new Date(ms))) if(p.type!=='literal') o[p.type] = +p.value;
+  return o;
+}
+function tzOffset(ms, tz){ const p = parts(ms,tz); return Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second) - Math.floor(ms/1000)*1000; }
+function zonedToUtc(y,mo,d,h,mi,tz){ const g = Date.UTC(y,mo-1,d,h,mi); const o1 = tzOffset(g,tz); return g - tzOffset(g-o1,tz); }
+const pad = n => String(n).padStart(2,'0');
+
+/* ---------- vectors (x east, y north, z up) ---------- */
+const dir = (az,alt) => [Math.sin(az*RAD)*Math.cos(alt*RAD), Math.cos(az*RAD)*Math.cos(alt*RAD), Math.sin(alt*RAD)];
+const dot = (a,b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const cross = (a,b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+const norm = a => { const l = Math.hypot(a[0],a[1],a[2])||1; return [a[0]/l,a[1]/l,a[2]/l]; };
+const mix = (a,b,ca,cb) => [a[0]*ca+b[0]*cb, a[1]*ca+b[1]*cb, a[2]*ca+b[2]*cb];
+const toAzAlt = v => ({az:(Math.atan2(v[0],v[1])*DEG+360)%360, alt:Math.asin(Math.max(-1,Math.min(1,v[2])))*DEG});
+
+/* ---------- astronomy ---------- */
+function altaz(body, date, obs){
+  const e = A.Equator(body, date, obs, true, true);
+  const h = A.Horizon(date, obs, e.ra, e.dec);
+  return {az:h.azimuth, alt:h.altitude, v:dir(h.azimuth,h.altitude)};
+}
+function geometry(ms, lat, lon){
+  const date = new Date(ms), obs = new A.Observer(lat, lon, 0);
+  const sun = altaz(A.Body.Sun, date, obs), moon = altaz(A.Body.Moon, date, obs);
+  const elong = Math.acos(Math.max(-1,Math.min(1,dot(moon.v,sun.v))));
+  const n = norm(cross(moon.v,sun.v)), tng = cross(n,moon.v);
+  const up = [-Math.sin(moon.az*RAD)*Math.sin(moon.alt*RAD), -Math.cos(moon.az*RAD)*Math.sin(moon.alt*RAD), Math.cos(moon.alt*RAD)];
+  const right = [Math.cos(moon.az*RAD), -Math.sin(moon.az*RAD), 0];
+  const bearing = Math.atan2(dot(tng,right), dot(tng,up))*DEG;   // 0 = straight up, + = to the right
+  return {date, obs, sun, moon, elong, tng, bearing, tiltUp:90-Math.abs(bearing)};
+}
+const EARTH_RADII_PER_AU = 23454.78, OBLIQ = 23.44*RAD;
+const ecl = v => [v.x, v.y*Math.cos(OBLIQ)+v.z*Math.sin(OBLIQ), -v.y*Math.sin(OBLIQ)+v.z*Math.cos(OBLIQ)];
+let orbitCache = {key:null, pts:[]};
+function spaceGeometry(g){
+  const gm = ecl(A.GeoMoon(g.date)).map(x=>x*EARTH_RADII_PER_AU);
+  const sunDir = norm(ecl(A.GeoVector(A.Body.Sun, g.date, true)));
+  const obsDir = norm(ecl(A.ObserverVector(g.date, g.obs, false)));
+  const key = Math.round(S.t/3.6e6);
+  if(orbitCache.key!==key){
+    const pts = [];
+    for(let i=0;i<=60;i++) pts.push(ecl(A.GeoMoon(new Date(S.t+(i-30)/60*27.4*864e5))).map(x=>x*EARTH_RADII_PER_AU));
+    orbitCache = {key, pts};
+  }
+  return {moon:gm, sunDir, obsDir, orbit:orbitCache.pts};
+}
+
+/* ---------- canvas helpers ---------- */
+function prep(c){
+  const r = c.getBoundingClientRect(), d = Math.min(window.devicePixelRatio||1, 2);
+  const w = Math.max(50,Math.round(r.width)), h = Math.max(50,Math.round(r.height));
+  if(c.width!==w*d || c.height!==h*d){ c.width = w*d; c.height = h*d; }
+  const x = c.getContext('2d'); x.setTransform(d,0,0,d,0,0); x.clearRect(0,0,w,h);
+  x.lineCap = 'round'; x.lineJoin = 'round'; x.font = '12px "IBM Plex Sans",system-ui,sans-serif'; x.textBaseline = 'middle';
+  return {x,w,h};
+}
+const C = {grid:'rgba(143,160,216,.28)', horizon:'rgba(143,160,216,.85)', arc:'#f0b040', guess:'#ff7aa2', text:'rgba(233,236,248,.9)', dim:'rgba(233,236,248,.55)', lit:'#f3efe2', dark:'#39415c', sun:'#ffd35a', ground:'rgba(60,84,70,.45)'};
+function poly(x, pts, close){ let on=false, q=null; x.beginPath(); for(const p of pts){ if(!p){on=false;continue;} if(on && Math.abs(p[0]-q[0])>poly.jump) on=false; q=p; if(on) x.lineTo(p[0],p[1]); else {x.moveTo(p[0],p[1]); on=true;} } if(close) x.closePath(); }
+poly.jump = 1e9;
+function arrow(x, ax, ay, bx, by, size){
+  const a = Math.atan2(by-ay,bx-ax); x.beginPath(); x.moveTo(ax,ay); x.lineTo(bx,by); x.stroke();
+  x.beginPath(); x.moveTo(bx,by); x.lineTo(bx-size*Math.cos(a-.45),by-size*Math.sin(a-.45)); x.lineTo(bx-size*Math.cos(a+.45),by-size*Math.sin(a+.45)); x.closePath(); x.fill();
+}
+/* A sphere lit from screen angle `ang` (radians, canvas sense), with fraction k of the visible disc lit. */
+function litDisc(x, cx, cy, r, ang, k){
+  x.save(); x.translate(cx,cy);
+  x.fillStyle = C.dark; x.beginPath(); x.arc(0,0,r,0,7); x.fill();
+  if(r>2.2){
+    x.rotate(ang); x.fillStyle = C.lit; x.beginPath(); x.arc(0,0,r,-Math.PI/2,Math.PI/2);
+    const rx = Math.max(.01, r*Math.abs(1-2*k));
+    if(k>=.5) x.ellipse(0,0,rx,r,0,Math.PI/2,Math.PI*1.5,false); else x.ellipse(0,0,rx,r,0,Math.PI/2,-Math.PI/2,true);
+    x.closePath(); x.fill();
+  } else { x.fillStyle = C.lit; x.globalAlpha = .35+.65*k; x.beginPath(); x.arc(0,0,r,0,7); x.fill(); }
+  x.restore();
+}
+function sunDisc(x, cx, cy, r, below){
+  x.save();
+  if(below){ x.strokeStyle = C.sun; x.globalAlpha=.7; x.setLineDash([3,3]); x.lineWidth=1.5; x.beginPath(); x.arc(cx,cy,Math.max(r,4),0,7); x.stroke(); }
+  else { if(r>3){ const g = x.createRadialGradient(cx,cy,r*.6,cx,cy,r*2.4); g.addColorStop(0,'rgba(255,211,90,.55)'); g.addColorStop(1,'rgba(255,211,90,0)'); x.fillStyle=g; x.beginPath(); x.arc(cx,cy,r*2.4,0,7); x.fill(); }
+    x.fillStyle = C.sun; x.beginPath(); x.arc(cx,cy,r,0,7); x.fill(); }
+  x.restore();
+}
+function label(x, s, px, py, col, align){ x.fillStyle = col||C.text; x.textAlign = align||'left'; x.fillText(s,px,py); }
+
+/* ---------- 1. sky view ---------- */
+function drawSky(g){
+  const {x,w,h} = prep($('skyC'));
+  const string = S.proj==='string', fov = Math.min(S.fov, string?130:300)*RAD;
+  const f = dir(S.az0,S.alt0), r = [Math.cos(S.az0*RAD), -Math.sin(S.az0*RAD), 0];
+  const u = [-Math.sin(S.az0*RAD)*Math.sin(S.alt0*RAD), -Math.cos(S.az0*RAD)*Math.sin(S.alt0*RAD), Math.cos(S.alt0*RAD)];
+  const sc = string ? (w/2)/Math.tan(fov/2) : w/fov;
+  const P = p => {
+    if(string){ const cx=dot(p,r), cy=dot(p,u), cz=dot(p,f); if(cz<.06) return null; return [w/2+sc*cx/cz, h/2-sc*cy/cz]; }
+    const a = toAzAlt(p), dx = ((a.az-S.az0+540)%360)-180; return [w/2+sc*dx*RAD, h/2-sc*(a.alt-S.alt0)*RAD]; };
+  poly.jump = string ? 1e9 : sc*Math.PI;
+  // ground
+  x.fillStyle = C.ground;
+  { const yh = string ? h/2+sc*Math.tan(S.alt0*RAD) : h/2+sc*S.alt0*RAD; if(yh<h) x.fillRect(0,Math.max(0,yh),w,h); }
+  // grid
+  x.lineWidth = 1; x.strokeStyle = C.grid;
+  for(const alt of [30,60]){ const pts=[]; for(let a=0;a<=360;a+=3) pts.push(P(dir(a,alt))); poly(x,pts); x.stroke(); }
+  for(let a=0;a<360;a+=45){ const pts=[]; for(let al=0;al<=89;al+=3) pts.push(P(dir(a+.01,al))); poly(x,pts); x.stroke(); }
+  x.strokeStyle = C.horizon; x.lineWidth = 1.5; { const pts=[]; for(let a=0;a<=360;a+=2) pts.push(P(dir(a,0))); poly(x,pts); x.stroke(); }
+  [['N',0],['NE',45],['E',90],['SE',135],['S',180],['SW',225],['W',270],['NW',315]].forEach(([s,a])=>{ const p=P(dir(a,0)); if(p && p[0]>8&&p[0]<w-8&&p[1]>8&&p[1]<h-4) label(x,s,p[0],p[1]+12,C.dim,'center'); });
+  // great circle
+  const m = g.moon.v, t = g.tng, pm = P(m), ps = P(g.sun.v);
+  x.strokeStyle = C.arc; x.lineWidth = 1; x.globalAlpha=.4; x.setLineDash([4,5]);
+  { const pts=[]; for(let a=0;a<=360;a+=2) pts.push(P(mix(m,t,Math.cos(a*RAD),Math.sin(a*RAD)))); poly(x,pts); x.stroke(); }
+  x.setLineDash([]); x.globalAlpha=1; x.lineWidth = 2.5;
+  { const pts=[]; for(let i=0;i<=80;i++){ const a=g.elong*i/80; pts.push(P(mix(m,t,Math.cos(a),Math.sin(a)))); } poly(x,pts); x.stroke(); }
+  // straight guess
+  let mismatch = null;
+  if(pm && ps){
+    x.strokeStyle = C.guess; x.lineWidth = 1.5; x.setLineDash([6,5]); x.beginPath(); x.moveTo(pm[0],pm[1]); x.lineTo(ps[0],ps[1]); x.stroke(); x.setLineDash([]);
+  }
+  // moon
+  const pm2 = P(mix(m,t,Math.cos(.02),Math.sin(.02)));
+  const frac = g.frac;
+  if(pm && pm2){
+    const ang = Math.atan2(pm2[1]-pm[1], pm2[0]-pm[0]);
+    if(ps){ let d = (Math.atan2(ps[1]-pm[1],ps[0]-pm[0])-ang)*DEG; d = ((d+540)%360)-180; mismatch = Math.abs(d); }
+    const rM = S.big ? 17 : Math.max(1.5, sc*0.0045);
+    litDisc(x, pm[0], pm[1], rM, ang, frac);
+    if(S.big){ x.strokeStyle=C.arc; x.fillStyle=C.arc; x.lineWidth=2; arrow(x, pm[0]+Math.cos(ang)*(rM+4), pm[1]+Math.sin(ang)*(rM+4), pm[0]+Math.cos(ang)*(rM+30), pm[1]+Math.sin(ang)*(rM+30), 8); }
+    label(x, g.moon.alt<0?'Moon (below horizon)':'Moon', pm[0], pm[1]-rM-12, C.text, 'center');
+  }
+  if(ps){ const rS = S.big ? 11 : Math.max(1.5, sc*0.00465); sunDisc(x, ps[0], ps[1], rS, g.sun.alt<0); label(x, g.sun.alt<0?'Sun (below horizon)':'Sun', ps[0], ps[1]-Math.max(rS,4)-12, C.text, 'center'); }
+  poly.jump = 1e9;
+  const view = string ? 'Taut-string view' : 'Flat panorama view';
+  let note;
+  if(!pm) note = 'The Moon is outside this view. Use "On Moon" or drag to find it.';
+  else if(!ps) note = string ? 'The Sun is outside this view. A straight-lens view cannot take in much more than a third of the sky at once; switch to the flat panorama to see both.' : 'The Sun is outside this view. Widen the field of view or drag to find it.';
+  else if(mismatch<1.5) note = view+': the amber arc and the straight pink line agree. The lit side aims straight at the Sun.';
+  else note = view+': the arc leaves the Moon '+mismatch.toFixed(0)+'° away from the straight pink line to the Sun. That gap comes from flattening the sky onto a map. Switch to the taut-string view and it closes.';
+  $('skyNote').textContent = note;
+}
+
+/* ---------- shared orthographic camera ---------- */
+function cam(yaw, pitch){ const cy=Math.cos(yaw*RAD), sy=Math.sin(yaw*RAD), cp=Math.cos(pitch*RAD), sp=Math.sin(pitch*RAD);
+  return p => { const x1=p[0]*cy-p[1]*sy, y1=p[0]*sy+p[1]*cy; return [x1, p[2]*cp+y1*sp, p[2]*sp-y1*cp]; }; } // [right, up, toward viewer]
+
+/* ---------- 2. horizon view from outside ---------- */
+function drawHzn(g){
+  const {x,w,h} = prep($('hznC'));
+  const V = cam(S.hznYaw,S.hznPitch), R = Math.min(w,h)*.44, ox = w/2, oy = h*.63;
+  const P = p => { const v=V(p); return [ox+R*v[0], oy-R*v[1], v[2]]; };
+  { const pts=[]; for(let a=0;a<360;a+=4) pts.push(P(dir(a,0))); poly(x,pts,true); x.fillStyle=C.ground; x.fill(); x.strokeStyle=C.horizon; x.lineWidth=1.5; x.stroke(); }
+  x.strokeStyle = C.grid; x.lineWidth = 1;
+  for(const alt of [30,60]){ const pts=[]; for(let a=0;a<=360;a+=4) pts.push(P(dir(a,alt))); poly(x,pts); x.stroke(); }
+  for(let a=0;a<360;a+=45){ const pts=[]; for(let al=0;al<=90;al+=4) pts.push(P(dir(a,al))); poly(x,pts); x.stroke(); }
+  [['N',0],['E',90],['S',180],['W',270]].forEach(([s,a])=>{ const p=P(dir(a,0).map(c=>c*1.13)); label(x,s,p[0],p[1],C.dim,'center'); });
+  const m=g.moon.v, s=g.sun.v, t=g.tng, O=P([0,0,0]), pm=P(m), ps=P(s);
+  // sweep of directions from Moon to Sun
+  { const pts=[O]; for(let i=0;i<=60;i++){ const a=g.elong*i/60; pts.push(P(mix(m,t,Math.cos(a),Math.sin(a)))); } poly(x,pts,true); x.fillStyle='rgba(240,176,64,.16)'; x.fill(); }
+  x.strokeStyle=C.arc; x.globalAlpha=.4; x.setLineDash([4,5]); { const pts=[]; for(let a=0;a<=360;a+=3) pts.push(P(mix(m,t,Math.cos(a*RAD),Math.sin(a*RAD)))); poly(x,pts); x.stroke(); }
+  x.setLineDash([]); x.globalAlpha=1; x.lineWidth=2.5; { const pts=[]; for(let i=0;i<=60;i++){ const a=g.elong*i/60; pts.push(P(mix(m,t,Math.cos(a),Math.sin(a)))); } poly(x,pts); x.stroke(); }
+  x.lineWidth=1.2; x.strokeStyle='rgba(233,236,248,.6)'; x.beginPath(); x.moveTo(O[0],O[1]); x.lineTo(pm[0],pm[1]); x.stroke();
+  x.strokeStyle=C.sun; x.fillStyle=C.sun; x.lineWidth=1.6; arrow(x,O[0],O[1],O[0]+(ps[0]-O[0])*.55,O[1]+(ps[1]-O[1])*.55,7);
+  x.globalAlpha=.5; x.beginPath(); x.moveTo(O[0],O[1]); x.lineTo(ps[0],ps[1]); x.stroke(); x.globalAlpha=1;
+  // parallel sunlight arriving at the Moon
+  { const a=P(mix(m,s,1,.62)), b=P(mix(m,s,1,.16)); x.setLineDash([]); arrow(x,a[0],a[1],b[0],b[1],7); label(x,'sunlight',a[0]+6,a[1]-8,C.sun); }
+  x.fillStyle=C.text; x.beginPath(); x.arc(O[0],O[1],3.5,0,7); x.fill(); label(x,'you',O[0]+7,O[1]+10,C.dim);
+  const L=V(s), rM = S.big?13:Math.max(1.5,R*.0045), rS = S.big?9:Math.max(1.5,R*.00465);
+  sunDisc(x,ps[0],ps[1],rS,g.sun.alt<0); label(x,g.sun.alt<0?'Sun (below)':'Sun',ps[0],ps[1]-Math.max(rS,4)-10,C.text,'center');
+  x.globalAlpha = g.moon.alt<0?.6:1; litDisc(x,pm[0],pm[1],rM,Math.atan2(-L[1],L[0]),(1+L[2])/2); x.globalAlpha=1;
+  label(x,g.moon.alt<0?'Moon (below)':'Moon',pm[0],pm[1]-rM-10,C.text,'center');
+}
+
+/* ---------- 3. space view ---------- */
+function drawSpace(g){
+  const {x,w,h} = prep($('spC'));
+  const sp = spaceGeometry(g), V = cam(S.spYaw,S.spPitch), k = Math.min(w,h)/2/74, ox=w/2, oy=h/2;
+  const P = p => { const v=V(p); return [ox+k*v[0], oy-k*v[1], v[2]]; };
+  const rE = Math.max(1.3,(S.big?7.5:1)*k), rM = Math.max(1,(S.big?4.6:.2727)*k);
+  x.strokeStyle = C.grid; x.lineWidth = 1; poly(x, sp.orbit.map(P)); x.stroke();
+  const L = V(sp.sunDir), len = Math.hypot(L[0],L[1]);
+  if(len>.2){ const ux=L[0]/len, uy=-L[1]/len, px=-uy, py=ux, e=Math.min(w,h)/2;
+    x.strokeStyle=C.sun; x.fillStyle=C.sun; x.lineWidth=1.3; x.globalAlpha=.75;
+    for(const o of [-.42,-.14,.14,.42]) arrow(x, ox+ux*e*.84+px*e*o, oy+uy*e*.84+py*e*o, ox+ux*e*.66+px*e*o, oy+uy*e*.66+py*e*o, 6);
+    x.globalAlpha=1; const lx=ox+ux*e*.9+px*e*.62, ly=oy+uy*e*.9+py*e*.62; label(x,'sunlight',Math.max(30,Math.min(w-30,lx)),Math.max(12,Math.min(h-12,ly)),C.sun,'center');
+  } else label(x, L[2]>0?'Sun is behind you, the viewer':'Sun is straight beyond the screen', ox, 14, C.sun, 'center');
+  const E=[ox,oy], M=P(sp.moon), ang=Math.atan2(-L[1],L[0]), lit=(1+L[2])/2;
+  const o = V(sp.obsDir), obsP=[ox+o[0]*rE, oy-o[1]*rE];
+  x.strokeStyle='rgba(233,236,248,.6)'; x.lineWidth=1; x.beginPath(); x.moveTo(obsP[0],obsP[1]); x.lineTo(M[0],M[1]); x.stroke();
+  const drawE = () => { litDisc(x,E[0],E[1],rE,ang,lit); x.fillStyle = o[2]>=0?'#fff':'rgba(255,255,255,.35)'; x.beginPath(); x.arc(obsP[0],obsP[1],Math.max(1.6,Math.min(3,rE*.3)),0,7); x.fill(); };
+  const drawM = () => litDisc(x,M[0],M[1],rM,ang,lit);
+  if(M[2]>0){ drawE(); drawM(); } else { drawM(); drawE(); }
+  label(x,'Earth',E[0],E[1]+rE+11,C.text,'center'); label(x,'Moon',M[0],M[1]-rM-10,C.text,'center');
+  $('spScale').textContent = S.big ? 'Earth and Moon drawn about 8 and 17 times too big.' : 'True sizes and distance. Earth is the small dot in the middle.';
+}
+
+/* ---------- readouts ---------- */
+const compass = az => ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'][Math.round(az/22.5)%16];
+const hgt = a => (a<0?'−':'')+Math.abs(a).toFixed(1)+'°';
+function readouts(g){
+  $('rSun').textContent = hgt(g.sun.alt)+' / '+compass(g.sun.az)+' '+g.sun.az.toFixed(0)+'°';
+  $('rMoon').textContent = hgt(g.moon.alt)+' / '+compass(g.moon.az)+' '+g.moon.az.toFixed(0)+'°';
+  $('rSep').textContent = (g.elong*DEG).toFixed(1)+'°';
+  $('rLit').textContent = (g.frac*100).toFixed(0)+'%';
+  const up = g.tiltUp;
+  $('rTilt').textContent = Math.abs(up).toFixed(0)+'° '+(up>=0?'above':'below')+' level';
+  const d = new Date(S.t); $('rUtc').textContent = d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate())+' '+pad(d.getUTCHours())+':'+pad(d.getUTCMinutes());
+  const lower = g.moon.alt-g.sun.alt; let v;
+  if(g.frac<.03||g.frac>.97) v = 'The Moon is almost '+(g.frac<.5?'new':'full')+', so there is too little shadow edge to judge its tilt. Try another date, or press "Find a striking example".';
+  else if(g.moon.alt<0) v = 'The Moon is below the horizon at this moment, so there is nothing to see from the ground. Move the time slider, or press "Find a striking example".';
+  else if(up>4 && lower>4) v = 'The Moon\'s lit side points '+up.toFixed(0)+'° above level, yet the Sun is '+lower.toFixed(0)+'° lower in the sky than the Moon'+(g.sun.alt<0?' (it has set)':'')+'. That mismatch is the Moon tilt puzzle. Follow the amber arc: it leaves the Moon heading upward and still ends at the Sun.';
+  else if(up<-4 && lower<-4) v = 'The Moon\'s lit side points '+(-up).toFixed(0)+'° below level, yet the Sun is '+(-lower).toFixed(0)+'° higher in the sky than the Moon. Follow the amber arc: it leaves the Moon heading downward and still ends at the Sun.';
+  else v = 'Right now the lit side points '+Math.abs(up).toFixed(0)+'° '+(up>=0?'above':'below')+' level and the Sun is '+Math.abs(lower).toFixed(0)+'° '+(lower>=0?'lower':'higher')+' than the Moon, so little looks odd. Press "Find a striking example" for a moment when it does.';
+  $('verdict').textContent = v;
+}
+
+/* ---------- update ---------- */
+let G = null, queued = false;
+function recentre(){
+  if(S.centre==='free' || !G) return;
+  let v = S.centre==='moon' ? G.moon.v : S.centre==='sun' ? G.sun.v : mix(G.moon.v,G.tng,Math.cos(G.elong/2),Math.sin(G.elong/2));
+  const a = toAzAlt(v); S.az0 = a.az; S.alt0 = Math.max(2, Math.min(80, a.alt));
+  if(S.proj==='wide' && S.centre==='mid'){ let top=-90; for(let i=0;i<=20;i++){ const q=G.elong*i/20; top=Math.max(top, toAzAlt(mix(G.moon.v,G.tng,Math.cos(q),Math.sin(q))).alt); }
+    S.alt0 = Math.max(5, Math.min(60, (top+Math.min(0,G.sun.alt,G.moon.alt))/2+4)); }
+}
+function syncInputs(){
+  const p = parts(S.t,S.tz);
+  $('date').value = p.year+'-'+pad(p.month)+'-'+pad(p.day);
+  $('time').value = p.hour*60+p.minute;
+  $('timeLabel').textContent = pad(p.hour)+':'+pad(p.minute)+(S.tz==='UTC'?' UT':' local');
+  $('lat').value = S.lat; $('lon').value = S.lon; $('loc').value = S.loc;
+  $('fov').value = S.fov; $('fovLabel').textContent = Math.min(S.fov,S.proj==='string'?130:300)+'°';
+  $('hznTilt').value = S.hznPitch; $('spTilt').value = S.spPitch;
+  const seg = (id,val) => document.querySelectorAll('#'+id+' button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.v===val)));
+  seg('scaleSeg', S.big?'big':'true'); seg('projSeg', S.proj); seg('centreSeg', S.centre);
+  $('play').textContent = S.playing ? 'Pause' : 'Play';
+}
+function render(){
+  queued = false;
+  try{
+    G = geometry(S.t,S.lat,S.lon); G.frac = A.Illumination(A.Body.Moon, G.date).phase_fraction;
+    recentre(); syncInputs(); readouts(G); drawSky(G); drawHzn(G); drawSpace(G);
+  }catch(e){ $('verdict').textContent = 'Could not calculate this moment ('+e.message+'). Try a different date or place.'; }
+}
+function update(){ if(!queued){ queued = true; requestAnimationFrame(render); } }
+
+/* ---------- find a striking example ---------- */
+function findExample(){
+  const step = 10*6e4; let best=null, bestScore=-1, start = S.t - (S.t%step) + step;
+  for(let i=0;i<30*144;i++){
+    const ms = start+i*step, g = geometry(ms,S.lat,S.lon);
+    if(g.sun.alt<-5 || g.sun.alt>10 || g.moon.alt<15) continue;
+    const e = g.elong*DEG; if(e<70 || e>150) continue;
+    const score = Math.min(g.tiltUp, g.moon.alt-g.sun.alt);
+    if(score>bestScore){ bestScore=score; best=ms; }
+    if(score>=22) break;
+  }
+  if(best!==null){ S.t = best; S.centre='mid'; S.proj='wide'; S.fov = Math.round(Math.min(300, geometry(best,S.lat,S.lon).elong*DEG+70)); }
+  return best!==null;
+}
+
+/* ---------- controls ---------- */
+for(const p of PLACES){ const o=document.createElement('option'); o.value=p[0]; o.textContent=p[1]; $('loc').appendChild(o); }
+$('loc').addEventListener('change', e => { const p = PLACES.find(q=>q[0]===e.target.value); const lp = parts(S.t,S.tz);
+  S.loc=p[0]; S.tz=p[4]; if(p[0]!=='custom'){ S.lat=p[2]; S.lon=p[3]; }
+  S.t = zonedToUtc(lp.year,lp.month,lp.day,lp.hour,lp.minute,S.tz); update(); });
+function customPlace(){ const la=parseFloat($('lat').value), lo=parseFloat($('lon').value); if(!isFinite(la)||!isFinite(lo)) return;
+  S.lat=Math.max(-89.9,Math.min(89.9,la)); S.lon=Math.max(-180,Math.min(180,lo)); S.loc='custom'; S.tz='UTC'; update(); }
+$('lat').addEventListener('change', customPlace); $('lon').addEventListener('change', customPlace);
+$('date').addEventListener('change', e => { const m = /^(\d+)-(\d+)-(\d+)$/.exec(e.target.value); if(!m) return; const p = parts(S.t,S.tz);
+  S.t = zonedToUtc(+m[1],+m[2],+m[3],p.hour,p.minute,S.tz); update(); });
+$('time').addEventListener('input', e => { const p = parts(S.t,S.tz), v=+e.target.value; S.t = zonedToUtc(p.year,p.month,p.day,Math.floor(v/60),v%60,S.tz); update(); });
+$('dayBack').addEventListener('click', () => { S.t -= 864e5; update(); });
+$('dayFwd').addEventListener('click', () => { S.t += 864e5; update(); });
+$('now').addEventListener('click', () => { S.t = Date.now(); update(); });
+$('find').addEventListener('click', () => { if(!findExample()) $('verdict').textContent = 'No clear example in the next 30 days from this place. Try a different place.'; else update(); });
+let last = 0;
+function tick(ts){ if(!S.playing) return; if(ts-last>40){ S.t += 4*6e4; last = ts; render(); } requestAnimationFrame(tick); }
+$('play').addEventListener('click', () => { S.playing = !S.playing; if(S.playing) requestAnimationFrame(tick); update(); });
+function segClick(id, fn){ $(id).addEventListener('click', e => { const b = e.target.closest('button'); if(b){ fn(b.dataset.v); update(); } }); }
+segClick('scaleSeg', v => S.big = v==='big');
+segClick('projSeg', v => S.proj = v);
+segClick('centreSeg', v => S.centre = v);
+$('fov').addEventListener('input', e => { S.fov = +e.target.value; update(); });
+$('hznTilt').addEventListener('input', e => { S.hznPitch = +e.target.value; update(); });
+$('spTilt').addEventListener('input', e => { S.spPitch = +e.target.value; update(); });
+function drag(c, fn){ let on=false, lx=0, ly=0;
+  c.addEventListener('pointerdown', e => { on=true; lx=e.clientX; ly=e.clientY; try{c.setPointerCapture(e.pointerId);}catch(_){} c.style.cursor='grabbing'; });
+  c.addEventListener('pointermove', e => { if(!on) return; fn(e.clientX-lx, e.clientY-ly, c); lx=e.clientX; ly=e.clientY; update(); });
+  const end = () => { on=false; c.style.cursor='grab'; }; c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end); }
+drag($('skyC'), (dx,dy,c) => { const k = Math.min(S.fov,S.proj==='string'?130:300)/c.clientWidth; S.centre='free'; S.az0 = (S.az0-dx*k+360)%360; S.alt0 = Math.max(2,Math.min(80,S.alt0+dy*k)); });
+drag($('hznC'), (dx,dy) => { S.hznYaw += dx*.5; S.hznPitch = Math.max(0,Math.min(90,S.hznPitch+dy*.4)); });
+drag($('spC'), (dx,dy) => { S.spYaw += dx*.5; S.spPitch = Math.max(0,Math.min(90,S.spPitch+dy*.4)); });
+if(window.ResizeObserver) new ResizeObserver(update).observe(document.querySelector('main')); else window.addEventListener('resize', update);
+if(document.fonts && document.fonts.ready) document.fonts.ready.then(update);
+
+/* ---------- boot, keeping the viewer's settings across a page update ---------- */
+const KEEP = ['t','loc','lat','lon','tz','proj','centre','fov','big','hznYaw','hznPitch','spYaw','spPitch'];
+function start(d){
+  let restored = false;
+  if(d && typeof d.t==='number'){ for(const k of KEEP) if(k in d) S[k]=d[k]; if(S.centre==='free') S.centre='mid'; restored = true; }
+  if(!restored) S.t = Date.now();
+  render();
+}
+const hot = window.claude && window.claude.hot;
+if(hot && hot.snapshot) hot.snapshot(() => { const o={}; for(const k of KEEP) o[k]=S[k]; return o; });
+if(hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
+})();
+</script>
+</body>
+</html>

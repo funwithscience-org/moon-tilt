@@ -1,0 +1,18 @@
+# Moon tilt explorer
+
+An interactive tool showing why the Moon's lit side can seem not to point at the Sun (the "Moon tilt illusion"), and why it does.
+
+Live: https://funwithscience.net/moon-tilt/
+
+Set a date, time and place, then compare:
+
+- **Flat panorama view** – the sky laid out as a map (compass across, height up). The great-circle arc from the Moon to the Sun bends.
+- **Taut-string view** – the sky as a stretched string or a straight-lens camera shows it. The same arc is a straight line and the lit side aims along it.
+- **Horizon view from outside** – the directions to the Sun and Moon from the observer's horizon, with sunlight reaching the Moon parallel to the observer's own line to the Sun.
+- **Earth and Moon from space** – with a switch between enlarged and true scale.
+
+## How it works
+
+Sun and Moon positions are calculated in the browser by [Astronomy Engine](https://github.com/cosinekitty/astronomy) (Don Cross, MIT licence) for the chosen place on Earth's surface. Atmospheric refraction is left out, so positions very close to the horizon can differ from what is seen by up to about half a degree.
+
+The page is a single file, `docs/index.html`, served by GitHub Pages.
