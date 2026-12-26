@@ -16,3 +16,7 @@ Set a date, time and place, then compare:
 Sun and Moon positions are calculated in the browser by [Astronomy Engine](https://github.com/cosinekitty/astronomy) (Don Cross, MIT licence) for the chosen place on Earth's surface. Atmospheric refraction is left out, so positions very close to the horizon can differ from what is seen by up to about half a degree.
 
 The page is a single file, `docs/index.html`, served by GitHub Pages.
+
+## See also
+
+The [Moon phases simulation at scisim.org](https://scisim.org/sims/earth-space/moon_phases) is a good general introduction to why the Moon has phases, and was the starting point for this page.
