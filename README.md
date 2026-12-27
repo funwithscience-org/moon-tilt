@@ -11,6 +11,8 @@ Set a date, time and place, then compare:
 - **Horizon view from outside** – the observer's lines of sight to the Sun and Moon, with sunlight reaching the Moon parallel to the observer's own line to the Sun.
 - **Earth and Moon from space** – with a switch between enlarged and true scale.
 
+- **The same moment on a flat map** – the Sun and Moon placed over their real overhead points on the north-pole-centred map at adjustable heights, with the angle between where that geometry puts each body and where it is in the sky, charted through the day, plus the lit fraction it would give from other places.
+
 The page also embeds fromjesse's filmed outdoor string test (YouTube, from 6:40).
 
 ## How it works
@@ -31,6 +33,8 @@ Checked against Skyfield with the JPL DE421 ephemeris at 400 random moments betw
 | Direction the lit side points (α) | 0.015° |
 | Straight-line guess (β) | 0.016° |
 | Moon distance | 54 km |
+| Overhead (sub-solar, sub-lunar) points | 0.009° |
+| Flat-map error angles (300 moments, independent calculation) | 0.012° |
 
 α, β and the gap δ = α − β follow Myers-Beaghton & Myers, "The Moon Tilt Illusion", KoG 18 (2014), equations 3, 12 and 13. Atmospheric refraction is left out.
 
