@@ -158,12 +158,13 @@ button,select,input{font:inherit;color:inherit}
 </style>
 <section class="card flat">
   <h2>The same moment on a flat map</h2>
-  <p>The usual flat-earth map puts the North Pole at the centre, with the Sun and Moon a few thousand kilometres above the ground. At any moment there is one place on Earth where the Sun is straight overhead and one where the Moon is, and nobody disputes where those places are. So put the Sun and the Moon above those two places, at whatever heights you like, draw straight lines from where you stand, and compare with the sky.</p>
+  <p>The usual flat-earth map puts the North Pole at the centre, with the Sun and Moon a few thousand kilometres above the ground. At any moment there is one place on Earth where the Sun is straight overhead and one where the Moon is. Those places are published for every moment, and anyone standing at one can check it by looking up. So put the Sun and the Moon above those two places, at whatever heights you like, draw straight lines from where you stand, and compare with the sky.</p>
   <div class="bar">
     <button class="btn" id="playFlat" type="button">Play</button><b id="flatClock" style="font-size:13px;font-variant-numeric:tabular-nums"></b>
     <label>Sun height <input id="flatHs" type="range" min="500" max="20000" step="100"><b id="flatHsLabel"></b></label>
     <label>Moon height <input id="flatHm" type="range" min="500" max="20000" step="100"><b id="flatHmLabel"></b></label>
     <button class="btn" id="flatFit" type="button">Fit both heights to this place</button>
+    <span style="font-size:13px;color:var(--muted)">5,000 km is a round starting figure. Set the heights you have been given.</span>
   </div>
   <p id="flatVerdict"></p>
 </section>
@@ -179,14 +180,14 @@ button,select,input{font:inherit;color:inherit}
     <h2>How far off the flat map is</h2>
     <canvas id="errC" aria-label="Chart of the angle between where the flat map puts the Sun and Moon and where they are in the sky, through the day"></canvas>
     <div class="key"><span><i style="border-color:#ffd35a"></i>Sun</span><span><i style="border-color:#e9ecf8"></i>Moon</span><span><i style="border-color:#8fa0d8;border-top-style:dashed"></i>dashed: really below your horizon, yet up on the flat map</span></div>
-    <p>The error angle is the angle across the sky between where the flat map says to look and where the body really is, through this date at your place. Press Play and watch the marker run along it. Zero would mean the flat map is right.</p>
+    <p>The error angle is the angle across the sky between where the flat map says to look and where the body really is, through this date at your place. Press Play and watch the marker run along it. A correct map would sit at zero at every hour, from every place.</p>
   </section>
 </div>
 
 <section class="card">
   <h2>The same moment from other places</h2>
   <div class="tbl"><table><thead><tr><th>Place</th><th>Sun off by</th><th>Moon off by</th><th>Moon lit, in the sky</th><th>Moon lit, on the flat map</th></tr></thead><tbody id="flatRows"></tbody></table></div>
-  <p>In the sky the Moon's lit fraction is the same from every place to within about a percentage point, because the Moon is far away compared with the size of the Earth. A Moon a few thousand kilometres up would show different places different phases at the same moment. This test treats the Moon as a ball lit by the Sun, with light travelling in straight lines. A flat map with a self-lit Moon, or with light that bends as needed, makes no prediction here to test.</p>
+  <p>In the sky the Moon's lit fraction is the same from every place to within about a percentage point, because the Moon is far away compared with the size of the Earth. A Moon a few thousand kilometres up would show different places different phases at the same moment. This test treats the Moon as a ball lit by the Sun, with light travelling in straight lines. A flat map with a self-lit Moon, with light that bends as needed, or with a perspective rule that moves things away from where straight lines put them, makes no prediction here to test.</p>
 </section>
 
 <style>
