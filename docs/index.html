@@ -220,7 +220,7 @@ const PLACES = [
   ['london','London',51.507,-0.128,'Europe/London'],
   ['newyork','New York',40.713,-74.006,'America/New_York'],
   ['chicago','Chicago',41.878,-87.630,'America/Chicago'],
-  ['morgantown','Morgantown, West Virginia',39.630,-79.956,'America/New_York'],
+  ['charleston','Charleston, West Virginia',38.350,-81.633,'America/New_York'],
   ['losangeles','Los Angeles',34.052,-118.244,'America/Los_Angeles'],
   ['quito','Quito',-0.180,-78.468,'America/Guayaquil'],
   ['singapore','Singapore',1.352,103.820,'Asia/Singapore'],
@@ -654,7 +654,7 @@ window.moonTilt = {geometry, flatGeometry, subPoint, spaceGeometry, zonedToUtc, 
 const KEEP = ['t','loc','lat','lon','tz','proj','centre','fov','big','hznYaw','hznPitch','hznAuto','Hs','Hm','spYaw','spPitch'];
 function start(d){
   let restored = false;
-  if(d && typeof d.t==='number'){ for(const k of KEEP) if(k in d) S[k]=d[k]; if(S.centre==='free') S.centre='mid'; restored = true; }
+  if(d && typeof d.t==='number'){ for(const k of KEEP) if(k in d) S[k]=d[k]; if(S.centre==='free') S.centre='mid'; if(!PLACES.some(q=>q[0]===S.loc)){ S.loc='custom'; S.tz='UTC'; } restored = true; }
   if(!restored) S.t = Date.now();
   render();
 }
