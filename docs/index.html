@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Moon tilt explorer</title>
-<meta name="claude:search" content="An interactive astronomy tool showing why the Moon's lit side seems not to point at the Sun. Pick a date, time and city, then compare a flat panorama of the sky, a taut-string camera view, a draggable outside view of the observer's horizon, a Sun-Earth-Moon space view with a true-scale switch, and a flat-earth map test that charts how far off a nearby Sun and Moon would be. Dark sky panels with an amber great-circle arc. Also known as the Moon tilt illusion or Moon terminator illusion demo.">
+<meta name="claude:search" content="An interactive astronomy tool showing why the Moon's lit side seems not to point at the Sun. Pick a date, time and city, then compare a flat panorama of the sky, a taut-string camera view, a draggable outside view of the observer's horizon with the angles marked, a Sun-Earth-Moon space view with a true-scale switch, and a flat-earth map test that charts how far off a nearby Sun and Moon would be. Dark sky panels with an amber great-circle arc. Also known as the Moon tilt illusion or Moon terminator illusion demo.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -102,6 +102,17 @@ button,select,input{font:inherit;color:inherit}
 .card p{margin:0;color:var(--muted);font-size:13.5px;max-width:80ch}
 .key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--muted)}
 .key i{display:inline-block;width:18px;height:0;border-top:3px solid;vertical-align:middle;margin-right:5px}
+.card .angnote{color:var(--ink)}
+.card .angnote:empty{display:none}
+.btn[aria-pressed="true"]{border-color:var(--accent)}
+/* the sign over the scale switch: bulbs chase round it until one of its buttons is pressed */
+.vegas{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:10px 12px;border-radius:12px;background:#1b0b2e;border:4px dotted #ffd35a;box-shadow:0 0 0 2px #1b0b2e,0 0 18px rgba(255,79,163,.6);animation:bulbs .7s steps(1) infinite}
+@keyframes bulbs{0%{border-color:#ffd35a}50%{border-color:#ff4fa3}}
+.vegas-sign{font-family:var(--display);font-weight:700;font-size:15px;letter-spacing:.05em;color:#fff7c2;text-shadow:0 0 6px #ff4fa3,0 0 14px #ff4fa3;animation:neon 1.3s steps(1) infinite}
+.vegas-sign::after{content:"  \25B6"}
+@keyframes neon{0%{opacity:1}72%{opacity:1}80%{opacity:.4}88%{opacity:1}}
+.vegas.calm{animation:none;border:1px solid var(--line);background:transparent;box-shadow:none;padding:8px 10px}
+.vegas.calm .vegas-sign{display:none}
 #skyC{height:400px}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .pair canvas{height:340px}
@@ -135,15 +146,18 @@ button,select,input{font:inherit;color:inherit}
 <div class="pair">
   <section class="card">
     <h2>Horizon view from outside</h2>
-    <div class="bar"><button class="btn" id="playHzn" type="button">Play</button><b id="hznClock" style="font-size:13px;font-variant-numeric:tabular-nums"></b><label>Tilt <input id="hznTilt" type="range" min="0" max="90" step="1"></label></div>
+    <div class="bar"><button class="btn" id="playHzn" type="button">Play</button><b id="hznClock" style="font-size:13px;font-variant-numeric:tabular-nums"></b><label>Tilt <input id="hznTilt" type="range" min="0" max="90" step="1"></label><button class="btn" id="anglesHzn" type="button" aria-pressed="true">Hide angles</button></div>
     <canvas id="hznC" aria-label="Your horizon seen from outside, with your lines of sight to the Sun and Moon and the direction of sunlight at the Moon"></canvas>
     <p>The disc is your own horizon with its compass points, and you stand at the centre. The two long lines are your lines of sight. Each runs on far past this picture, to the Moon and to the Sun at the distances shown. Because the Sun is so far away, sunlight reaches the Moon along almost exactly the same direction as your own line to the Sun: the short arrow at the Moon is parallel to the Sun line to within about 0.15°. The lit half of the Moon faces back along that arrow. Drag to turn the view. From out here the Moon shows a different phase than it does from the centre, because you are looking at it from the side.</p>
+    <p class="angnote" id="angNoteH"></p>
   </section>
   <section class="card">
     <h2>Earth and Moon from space</h2>
-    <div class="bar"><div class="seg" id="scaleSegSp"><button type="button" data-v="big" aria-pressed="true">Enlarged to see</button><button type="button" data-v="true" aria-pressed="false">True scale</button></div><label>Tilt <input id="spTilt" type="range" min="0" max="90" step="1"></label><span id="spScale" style="font-size:13px;color:var(--muted)"></span></div>
+    <div class="vegas" id="vegas"><span class="vegas-sign" id="vegasSign">PRESS HERE FOR TRUE SCALE</span><div class="seg" id="scaleSegSp"><button type="button" data-v="big" aria-pressed="true">Enlarged to see</button><button type="button" data-v="true" aria-pressed="false">True scale</button></div><button class="btn" id="sunBtn" type="button" aria-pressed="false">Add the Sun</button></div>
+    <div class="bar"><label>Tilt <input id="spTilt" type="range" min="0" max="90" step="1"></label><button class="btn" id="anglesSp" type="button" aria-pressed="true">Hide angles</button><span id="spScale" style="font-size:13px;color:var(--muted)"></span></div>
     <canvas id="spC" aria-label="Earth, Moon and the direction of sunlight seen from space"></canvas>
-    <p>The white dot on Earth is your place; the thin line is your view to the Moon. Switch to True scale to see how small and far apart Earth and Moon are. The Sun is about 390 times farther than the Moon, so its rays arrive side by side at both.</p>
+    <p id="spNote"></p>
+    <p class="angnote" id="angNoteS"></p>
   </section>
 </div>
 
@@ -232,7 +246,7 @@ const PLACES = [
 ];
 const S = {t:Date.now(), loc:'london', lat:51.507, lon:-0.128, tz:'Europe/London',
   proj:'wide', centre:'mid', fov:190, az0:180, alt0:30, big:true,
-  hznYaw:-25, hznPitch:28, hznAuto:true, Hs:5000, Hm:5000, spYaw:0, spPitch:55, playing:false};
+  hznYaw:-25, hznPitch:28, hznAuto:true, Hs:5000, Hm:5000, spYaw:0, spPitch:55, spSun:false, sunYaw:26, sunPitch:10, angles:true, playing:false};
 
 /* ---------- time zones ---------- */
 function parts(ms, tz){
@@ -425,6 +439,10 @@ function drawHzn(g){
   // sunlight arriving at the Moon, parallel to your own line to the Sun
   { const a=P([m[0]*rm+g.light[0]*.5,m[1]*rm+g.light[1]*.5,m[2]*rm+g.light[2]*.5]), b=P([m[0]*rm+g.light[0]*.13,m[1]*rm+g.light[1]*.13,m[2]*rm+g.light[2]*.13]);
     x.strokeStyle=C.sun; x.fillStyle=C.sun; x.lineWidth=1.6; arrow(x,a[0],a[1],b[0],b[1],7); const ux=a[0]-b[0], uy=a[1]-b[1], ul=Math.hypot(ux,uy)||1; clampLabel('sunlight',a[0]+ux/ul*26,a[1]+uy/ul*12,C.sun); }
+  if(S.angles){ // at the Moon: between the way back to you and the way the sunlight comes from
+    const back=[-m[0],-m[1],-m[2]], cph=Math.max(-1,Math.min(1,dot(back,g.light))), ph=Math.acos(cph), q=norm([g.light[0]-cph*back[0],g.light[1]-cph*back[1],g.light[2]-cph*back[2]]), pts=[];
+    for(let i=0;i<=20;i++){ const a=ph*i/20; pts.push(P([m[0]*rm+.22*(back[0]*Math.cos(a)+q[0]*Math.sin(a)), m[1]*rm+.22*(back[1]*Math.cos(a)+q[1]*Math.sin(a)), m[2]*rm+.22*(back[2]*Math.cos(a)+q[2]*Math.sin(a))])); }
+    x.strokeStyle=C.guess; x.lineWidth=2; poly(x,pts); x.stroke(); const md=pts[10]; label(x,(ph*DEG).toFixed(0)+'°',md[0]+(md[0]-Pm[0])*.9,md[1]+(md[1]-Pm[1])*.9,C.guess,'center'); }
   x.fillStyle=C.text; x.beginPath(); x.arc(O[0],O[1],3.5,0,7); x.fill(); label(x,'you',O[0]+7,O[1]+11,C.dim);
   const L=V(g.light), rM = S.big?12:2, rS = S.big?8:2;
   sunDisc(x,Ps[0],Ps[1],rS,false);
@@ -434,7 +452,25 @@ function drawHzn(g){
 }
 
 /* ---------- 3. space view ---------- */
+/* points along the arc from direction a to direction b (unit vectors), centred on c with radius R, pushed through projection Pf */
+function arc3(Pf, c, a, b, R){
+  const cs=Math.max(-1,Math.min(1,dot(a,b))), th=Math.acos(cs), q=norm([b[0]-cs*a[0],b[1]-cs*a[1],b[2]-cs*a[2]]), pts=[];
+  for(let i=0;i<=24;i++){ const t=th*i/24; pts.push(Pf([c[0]+R*(a[0]*Math.cos(t)+q[0]*Math.sin(t)), c[1]+R*(a[1]*Math.cos(t)+q[1]*Math.sin(t)), c[2]+R*(a[2]*Math.cos(t)+q[2]*Math.sin(t))])); }
+  return {pts, deg:th*DEG};
+}
+function spaceAngles(x, Pf, sp, rEw, col2){
+  // directions and angles use your true place on a true-size Earth, so the numbers do not change when the Earth is drawn enlarged
+  const obs=[sp.obsDir[0]*rEw,sp.obsDir[1]*rEw,sp.obsDir[2]*rEw], toM=norm([sp.moon[0]-sp.obsDir[0],sp.moon[1]-sp.obsDir[1],sp.moon[2]-sp.obsDir[2]]), back=[-toM[0],-toM[1],-toM[2]];
+  const put=(A_,col,R)=>{ if(A_.pts.some(q=>!q)) return; x.strokeStyle=col; x.lineWidth=2; poly(x,A_.pts); x.stroke(); const md=A_.pts[12], c0=Pf(R.c); if(c0) label(x,A_.deg.toFixed(0)+'°',md[0]+(md[0]-c0[0])*.55,md[1]+(md[1]-c0[1])*.55,col,'center'); };
+  const a1=arc3(Pf,obs,toM,sp.sunDir,15), a2=arc3(Pf,sp.moon,back,sp.sunDir,11);
+  // your line to the Sun, and the same direction drawn at the Moon
+  const e0=Pf(obs), e1=Pf([obs[0]+sp.sunDir[0]*26,obs[1]+sp.sunDir[1]*26,obs[2]+sp.sunDir[2]*26]), m0=Pf(sp.moon), m1=Pf([sp.moon[0]+sp.sunDir[0]*20,sp.moon[1]+sp.sunDir[1]*20,sp.moon[2]+sp.sunDir[2]*20]);
+  x.strokeStyle=C.sun; x.lineWidth=1.4; x.setLineDash([4,3]); if(e0&&e1){ x.beginPath(); x.moveTo(e0[0],e0[1]); x.lineTo(e1[0],e1[1]); x.stroke(); } if(m0&&m1){ x.beginPath(); x.moveTo(m0[0],m0[1]); x.lineTo(m1[0],m1[1]); x.stroke(); } x.setLineDash([]);
+  put(a1,C.arc,{c:obs}); put(a2,col2,{c:sp.moon});
+  return [a1.deg,a2.deg];
+}
 function drawSpace(g){
+  if(S.spSun) return drawSpaceSun(g);
   const {x,w,h} = prep($('spC'));
   const sp = spaceGeometry(g), V = cam(S.spYaw,S.spPitch), k = Math.min(w,h)/2/74, ox=w/2, oy=h/2;
   const P = p => { const v=V(p); return [ox+k*v[0], oy-k*v[1], v[2]]; };
@@ -452,8 +488,40 @@ function drawSpace(g){
   const drawE = () => { litDisc(x,E[0],E[1],rE,ang,lit); x.fillStyle = o[2]>=0?'#fff':'rgba(255,255,255,.35)'; x.beginPath(); x.arc(obsP[0],obsP[1],Math.max(1.6,Math.min(3,rE*.3)),0,7); x.fill(); };
   const drawM = () => litDisc(x,M[0],M[1],rM,ang,lit);
   if(M[2]>0){ drawE(); drawM(); } else { drawM(); drawE(); }
+  SPANG = S.angles ? spaceAngles(x, P, sp, S.big?7.5:1, C.guess) : null;
   label(x,'Earth',E[0],E[1]+rE+11,C.text,'center'); label(x,'Moon',M[0],M[1]-rM-10,C.text,'center');
   $('spScale').textContent = S.big ? 'Earth and Moon drawn about 8 and 17 times too big.' : 'True sizes and distance. Earth is the small dot in the middle.';
+  $('spNote').textContent = 'Looking down on the Moon\'s orbit. The white dot on Earth is your place; the thin line is your view to the Moon. The Sun is about 390 times farther than the Moon, off the picture in the direction the arrows come from, so its rays arrive side by side at both. Press "Add the Sun" to turn the view round and bring it into the picture.';
+}
+let SPANG = null;
+/* The same scene seen from just above the plane of Earth's orbit, from behind the Earth, looking toward the Sun.
+   A true perspective view: the Sun is in the picture because you are looking at it, as you can from the ground. */
+function drawSpaceSun(g){
+  const {x,w,h} = prep($('spC')), sp = spaceGeometry(g), s = sp.sunDir, n = [0,0,1], t = norm(cross(n,s));
+  const a = S.sunYaw*RAD, e = S.sunPitch*RAD, D = 125, Lk = [sp.moon[0]*.35, sp.moon[1]*.35, sp.moon[2]*.35];
+  const back = mix(s,t,-Math.cos(a),Math.sin(a)), Cc = [Lk[0]+back[0]*D*Math.cos(e), Lk[1]+back[1]*D*Math.cos(e), Lk[2]+D*Math.sin(e)];
+  const f = norm([Lk[0]-Cc[0],Lk[1]-Cc[1],Lk[2]-Cc[2]]), r = norm(cross(f,n)), u = cross(r,f), F = (w/2)/Math.tan(31*RAD);
+  const P = p => { const q=[p[0]-Cc[0],p[1]-Cc[1],p[2]-Cc[2]], z=dot(q,f); if(z<2) return null; return [w/2+F*dot(q,r)/z, h/2-F*dot(q,u)/z, z]; };
+  const zs = dot(s,f), Ps = zs>.05 ? [w/2+F*dot(s,r)/zs, h/2-F*dot(s,u)/zs] : null;      // the Sun is so far away that its place on screen is just its direction
+  x.strokeStyle = C.grid; x.lineWidth = 1; poly(x, sp.orbit.map(P)); x.stroke();
+  const rEw = S.big?7.5:1, rMw = S.big?4.6:.2727, E = P([0,0,0]), M = P(sp.moon);
+  // sunlight: every one of these lines is parallel to the others in space
+  if(Ps){ x.strokeStyle=C.sun; x.fillStyle=C.sun; x.lineWidth=1.2;
+    const bases=[[0,0,0],sp.moon]; for(const o of [-60,-30,30,60]) bases.push([t[0]*o-s[0]*20,t[1]*o-s[1]*20,t[2]*o-s[2]*20]);
+    for(const [bi,b] of bases.entries()){ const q=P(b); if(!q) continue; x.globalAlpha=bi<2?.95:.4; x.lineWidth=bi<2?1.8:1; const dx=q[0]-Ps[0], dy=q[1]-Ps[1], l=Math.hypot(dx,dy)||1; arrow(x,Ps[0]+dx/l*16,Ps[1]+dy/l*16,q[0]-dx/l*10,q[1]-dy/l*10,6); }
+    x.globalAlpha=1; const rS = S.big ? 15 : Math.max(1.5, F*0.00465); sunDisc(x,Ps[0],Ps[1],rS,false);
+    label(x,'Sun',Math.max(20,Math.min(w-20,Ps[0])),Ps[1]-Math.max(rS,5)*2.4-8,C.sun,'center');
+  } else label(x,'The Sun is behind this viewpoint',w/2,14,C.sun,'center');
+  const obs=[sp.obsDir[0]*rEw,sp.obsDir[1]*rEw,sp.obsDir[2]*rEw], O=P(obs);
+  if(O&&M){ x.strokeStyle='rgba(233,236,248,.6)'; x.lineWidth=1; x.beginPath(); x.moveTo(O[0],O[1]); x.lineTo(M[0],M[1]); x.stroke(); }
+  const body = (q,c,rw,name,isE) => { if(!q) return; const rr=Math.max(isE?1.6:1.1,F*rw/q[2]);
+    const toC=norm([Cc[0]-c[0],Cc[1]-c[1],Cc[2]-c[2]]), ang = Ps ? Math.atan2(Ps[1]-q[1],Ps[0]-q[0]) : 0; litDisc(x,q[0],q[1],rr,ang,(1+dot(toC,s))/2);
+    if(isE&&O){ x.fillStyle = dot(sp.obsDir,toC)>=0?'#fff':'rgba(255,255,255,.35)'; x.beginPath(); x.arc(O[0],O[1],Math.max(1.6,Math.min(3,rr*.3)),0,7); x.fill(); }
+    label(x,name,q[0],q[1]+(isE?rr+11:-rr-10),C.text,'center'); };
+  if(E&&M&&M[2]>E[2]){ body(M,sp.moon,rMw,'Moon',false); body(E,[0,0,0],rEw,'Earth',true); } else { body(E,[0,0,0],rEw,'Earth',true); body(M,sp.moon,rMw,'Moon',false); }
+  SPANG = S.angles ? spaceAngles(x, P, sp, rEw, C.guess) : null;
+  $('spScale').textContent = S.big ? 'Earth, Moon and Sun drawn too big so you can see them. The Earth-to-Moon distance and every direction are true.' : 'True sizes. From here the Sun looks half a degree wide, as it does from the ground.';
+  $('spNote').textContent = 'The view from just above the plane of Earth\'s orbit, from behind the Earth, looking toward the Sun. Every amber line is parallel to the others in space; press "Back to the view from above" to check. They meet at the Sun on screen for the same reason railway tracks meet at the horizon, and for the same reason the Sun is in the picture at all: you are looking toward it. Drag to move round.';
 }
 
 /* ---------- flat map ---------- */
@@ -577,7 +645,9 @@ function syncInputs(){
   $('timeLabel').textContent = pad(p.hour)+':'+pad(p.minute)+(S.tz==='UTC'?' UT':' local');
   $('lat').value = S.lat; $('lon').value = S.lon; $('loc').value = S.loc;
   $('fov').value = S.fov; $('fovLabel').textContent = Math.min(S.fov,S.proj==='string'?150:300)+'°';
-  $('hznTilt').value = S.hznPitch; $('spTilt').value = S.spPitch;
+  $('hznTilt').value = S.hznPitch; $('spTilt').value = S.spSun ? S.sunPitch : S.spPitch;
+  $('sunBtn').textContent = S.spSun ? 'Back to the view from above' : 'Add the Sun'; $('sunBtn').setAttribute('aria-pressed', String(S.spSun));
+  for(const id of ['anglesHzn','anglesSp']){ $(id).textContent = S.angles ? 'Hide angles' : 'Show angles'; $(id).setAttribute('aria-pressed', String(S.angles)); }
   const seg = (id,val) => document.querySelectorAll('#'+id+' button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.v===val)));
   seg('scaleSeg', S.big?'big':'true'); seg('scaleSegSp', S.big?'big':'true'); seg('projSeg', S.proj); seg('centreSeg', S.centre);
   $('play').textContent = $('playHzn').textContent = $('playFlat').textContent = S.playing ? 'Pause' : 'Play';
@@ -589,6 +659,8 @@ function render(){
   try{
     G = geometry(S.t,S.lat,S.lon);
     recentre(); syncInputs(); readouts(G); drawSky(G); drawHzn(G); drawSpace(G);
+    const an = S.angles && SPANG ? 'Angles: '+SPANG[0].toFixed(0)+'° at you, between the Moon and the Sun (amber), and '+SPANG[1].toFixed(0)+'° at the Moon, between you and the Sun (pink). The same two angles are marked in both of these pictures. They add up to 180°, to within about 0.15°, which only happens if the sunlight reaching the Moon is parallel to your own line to the Sun.' : '';
+    $('angNoteH').textContent = an; $('angNoteS').textContent = an;
     const F = flatGeometry(G,S.Hs,S.Hm); drawFlatMap(G,F); drawErr(G,F); flatReadouts(G,F);
   }catch(e){ $('verdict').textContent = 'Could not calculate this moment ('+e.message+'). Try a different date or place.'; }
 }
@@ -637,21 +709,29 @@ $('flatFit').addEventListener('click', () => { if(!G) return; const F = flatGeom
   S.Hs = fit(F.sun.ground,G.sun.alt); S.Hm = fit(F.moon.ground,G.moon.alt); update(); });
 $('fov').addEventListener('input', e => { S.fov = +e.target.value; update(); });
 $('hznTilt').addEventListener('input', e => { S.hznPitch = +e.target.value; update(); });
-$('spTilt').addEventListener('input', e => { S.spPitch = +e.target.value; update(); });
+$('spTilt').addEventListener('input', e => { if(S.spSun) S.sunPitch = Math.max(1,Math.min(60,+e.target.value)); else S.spPitch = +e.target.value; update(); });
+const calm = () => $('vegas').classList.add('calm');
+$('vegas').addEventListener('click', e => { if(e.target.closest('button')) calm(); });
+$('sunBtn').addEventListener('click', () => { S.spSun = !S.spSun; update(); });
+for(const id of ['anglesHzn','anglesSp']) $(id).addEventListener('click', () => { S.angles = !S.angles; update(); });
+/* a link ending in #hey-somename greets that person on the sign and brings the switch into view */
+function greet(){ const m = /^#hey-([a-z]{1,20})$/i.exec(location.hash); $('vegasSign').textContent = m ? m[1].toUpperCase()+', PRESS HERE' : 'PRESS HERE FOR TRUE SCALE';
+  if(m){ $('vegas').classList.remove('calm'); setTimeout(() => { try{ $('vegas').scrollIntoView({block:'center'}); }catch(_){} }, 400); } }
+window.addEventListener('hashchange', greet); greet();
 function drag(c, fn){ let on=false, lx=0, ly=0;
   c.addEventListener('pointerdown', e => { on=true; lx=e.clientX; ly=e.clientY; try{c.setPointerCapture(e.pointerId);}catch(_){} c.style.cursor='grabbing'; });
   c.addEventListener('pointermove', e => { if(!on) return; fn(e.clientX-lx, e.clientY-ly, c); lx=e.clientX; ly=e.clientY; update(); });
   const end = () => { on=false; c.style.cursor='grab'; }; c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end); }
 drag($('skyC'), (dx,dy,c) => { const k = Math.min(S.fov,S.proj==='string'?150:300)/c.clientWidth; S.centre='free'; S.az0 = (S.az0-dx*k+360)%360; S.alt0 = Math.max(2,Math.min(80,S.alt0+dy*k)); });
 drag($('hznC'), (dx,dy) => { S.hznAuto = false; S.hznYaw += dx*.5; S.hznPitch = Math.max(0,Math.min(90,S.hznPitch+dy*.4)); });
-drag($('spC'), (dx,dy) => { S.spYaw += dx*.5; S.spPitch = Math.max(0,Math.min(90,S.spPitch+dy*.4)); });
+drag($('spC'), (dx,dy) => { if(S.spSun){ S.sunYaw = Math.max(-75,Math.min(75,S.sunYaw+dx*.4)); S.sunPitch = Math.max(1,Math.min(60,S.sunPitch+dy*.3)); } else { S.spYaw += dx*.5; S.spPitch = Math.max(0,Math.min(90,S.spPitch+dy*.4)); } });
 if(window.ResizeObserver) new ResizeObserver(update).observe(document.querySelector('main')); else window.addEventListener('resize', update);
 if(document.fonts && document.fonts.ready) document.fonts.ready.then(update);
 
 window.moonTilt = {geometry, flatGeometry, subPoint, spaceGeometry, zonedToUtc, parts};
 
 /* ---------- boot, keeping the viewer's settings across a page update ---------- */
-const KEEP = ['t','loc','lat','lon','tz','proj','centre','fov','big','hznYaw','hznPitch','hznAuto','Hs','Hm','spYaw','spPitch'];
+const KEEP = ['t','loc','lat','lon','tz','proj','centre','fov','big','hznYaw','hznPitch','hznAuto','Hs','Hm','spYaw','spPitch','spSun','sunYaw','sunPitch','angles'];
 function start(d){
   let restored = false;
   if(d && typeof d.t==='number'){ for(const k of KEEP) if(k in d) S[k]=d[k]; if(S.centre==='free') S.centre='mid'; if(!PLACES.some(q=>q[0]===S.loc)){ S.loc='custom'; S.tz='UTC'; } restored = true; }

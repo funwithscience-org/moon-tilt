@@ -9,7 +9,7 @@ Set a date, time and place, then compare:
 - **Flat panorama view** – the sky laid out as a map (compass across, height up). The great-circle arc from the Moon to the Sun bends.
 - **Taut-string view** – the sky as a stretched string or a straight-lens camera shows it. The same arc is a straight line and the lit side aims along it.
 - **Horizon view from outside** – the observer's lines of sight to the Sun and Moon, with sunlight reaching the Moon parallel to the observer's own line to the Sun.
-- **Earth and Moon from space** – with a switch between enlarged and true scale.
+- **Earth and Moon from space** – with a switch between enlarged and true scale, an "Add the Sun" perspective view from just above the plane of Earth's orbit, and an option to mark the same two angles here and in the horizon view. A link ending in `#hey-name` puts that name on the sign over the scale switch.
 
 - **The same moment on a flat map** – the Sun and Moon placed over their real overhead points on the north-pole-centred map at adjustable heights, with the angle between where that geometry puts each body and where it is in the sky, charted through the day, plus the lit fraction it would give from other places.
 
